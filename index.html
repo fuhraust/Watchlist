@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Watchlist Hub">
 <meta name="theme-color" content="#0b0b0e">
 <title>Movie & TV Watchlist Hub</title>
+<link id="appFavicon" rel="icon" type="image/png" href="">
+<link id="appleTouchIcon" rel="apple-touch-icon" href="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com"></script>
 <script src="https://cdnjs.cloudflare.com"></script>
@@ -149,6 +151,41 @@
   </div>
 </div>
 
+
+<div class="overlay" id="iconOverlay" style="display:none" onclick="if(event.target===this) closeIconModal()">
+  <div class="modal-box">
+    <h2>Customize Tab & App Icon</h2>
+    <p>Pick a clean vector icon style and color, or upload your own image file.</p>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;background:#1c1c21;padding:12px;border-radius:10px">
+      <img id="iconPreviewImg" style="width:52px;height:52px;border-radius:12px;background:#16161a">
+      <div style="font-size:13px;color:#98989d">Live preview of your browser tab & Home Screen icon</div>
+    </div>
+    <label style="font-size:12px;color:#8e8e93;display:block;margin-bottom:4px">Icon Shape</label>
+    <select id="iconShapeSelect" style="width:100%;margin-bottom:12px" onchange="previewVectorIcon()">
+      <option value="play">Play Button</option>
+      <option value="film">Film Frame</option>
+      <option value="star">Star</option>
+      <option value="check">Watchlist Check</option>
+    </select>
+    <label style="font-size:12px;color:#8e8e93;display:block;margin-bottom:4px">Accent Color</label>
+    <select id="iconColorSelect" style="width:100%;margin-bottom:14px" onchange="previewVectorIcon()">
+      <option value="#0a84ff">Electric Blue</option>
+      <option value="#bf5af2">Neon Purple</option>
+      <option value="#30d158">Emerald Green</option>
+      <option value="#ff453a">Crimson Red</option>
+      <option value="#ffd60a">Gold</option>
+    </select>
+    <div style="margin-bottom:14px">
+      <button class="sec" style="width:100%" onclick="document.getElementById('customIconFile').click()">🖼 Or Upload Custom Image (.png / .jpg)</button>
+      <input type="file" id="customIconFile" accept="image/*" style="display:none" onchange="handleCustomIconUpload(this.files[0])">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="sec" style="flex:1" onclick="closeIconModal()">Cancel</button>
+      <button style="flex:1" onclick="saveVectorIcon()">Apply Icon</button>
+    </div>
+  </div>
+</div>
+
 <div class="sidebar" id="sidebar">
   <div class="user-card">
     <div style="font-size:11px;color:#8e8e93">Cloud Account</div>
@@ -243,6 +280,133 @@ const TMDB_HEADERS = { Authorization: "Bearer " + TMDB_TOKEN, accept: "applicati
 let currentUser = null;
 let userData = { lists: {}, activeListId: null };
 let saveTimer = null;
+
+function renderVectorDataUrl(shape = "play", color = "#0a84ff") {
+  const c = document.createElement("canvas");
+  c.width = 180;
+  c.height = 180;
+  const ctx = c.getContext("2d");
+
+  // Dark rounded square background
+  ctx.fillStyle = "#16161c";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 180, 180, 40);
+  ctx.fill();
+
+  // Subtle colored border ring
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 160, 160, 32);
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (shape === "play") {
+    ctx.beginPath();
+    ctx.moveTo(68, 52);
+    ctx.lineTo(132, 90);
+    ctx.lineTo(68, 128);
+    ctx.closePath();
+    ctx.fill();
+  } else if (shape === "film") {
+    ctx.lineWidth = 10;
+    ctx.strokeRect(46, 50, 88, 80);
+    ctx.fillRect(58, 60, 10, 10);
+    ctx.fillRect(58, 85, 10, 10);
+    ctx.fillRect(58, 110, 10, 10);
+    ctx.fillRect(112, 60, 10, 10);
+    ctx.fillRect(112, 85, 10, 10);
+    ctx.fillRect(112, 110, 10, 10);
+  } else if (shape === "star") {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a1 = (i * 72 - 90) * Math.PI / 180;
+      const a2 = (i * 72 - 54) * Math.PI / 180;
+      ctx.lineTo(90 + 48 * Math.cos(a1), 92 + 48 * Math.sin(a1));
+      ctx.lineTo(90 + 21 * Math.cos(a2), 92 + 21 * Math.sin(a2));
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (shape === "check") {
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.moveTo(52, 92);
+    ctx.lineTo(78, 118);
+    ctx.lineTo(130, 64);
+    ctx.stroke();
+  }
+  return c.toDataURL("image/png");
+}
+
+function applyAppIcon(cfg) {
+  const fav = document.getElementById("appFavicon");
+  const apple = document.getElementById("appleTouchIcon");
+  if (!fav) return;
+  let url = "";
+  if (typeof cfg === "string" && (cfg.startsWith("data:") || /^https?:\/\//i.test(cfg))) {
+    url = cfg;
+  } else if (cfg && typeof cfg === "object") {
+    url = cfg.dataUrl || renderVectorDataUrl(cfg.shape || "play", cfg.color || "#0a84ff");
+  } else {
+    url = renderVectorDataUrl("play", "#0a84ff");
+  }
+  fav.type = "image/png";
+  fav.href = url;
+  if (apple) apple.href = url;
+}
+
+function changeAppIcon() {
+  const cfg = (userData.appIcon && typeof userData.appIcon === "object") ? userData.appIcon : { shape: "play", color: "#0a84ff" };
+  document.getElementById("iconShapeSelect").value = cfg.shape || "play";
+  document.getElementById("iconColorSelect").value = cfg.color || "#0a84ff";
+  previewVectorIcon();
+  document.getElementById("iconOverlay").style.display = "flex";
+}
+
+function closeIconModal() {
+  document.getElementById("iconOverlay").style.display = "none";
+}
+
+function previewVectorIcon() {
+  const shape = document.getElementById("iconShapeSelect").value;
+  const color = document.getElementById("iconColorSelect").value;
+  document.getElementById("iconPreviewImg").src = renderVectorDataUrl(shape, color);
+}
+
+function saveVectorIcon() {
+  const shape = document.getElementById("iconShapeSelect").value;
+  const color = document.getElementById("iconColorSelect").value;
+  userData.appIcon = { shape, color };
+  applyAppIcon(userData.appIcon);
+  saveProfile();
+  closeIconModal();
+}
+
+function handleCustomIconUpload(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 180;
+      c.height = 180;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, 180, 180);
+      const dataUrl = c.toDataURL("image/png");
+      userData.appIcon = { dataUrl };
+      applyAppIcon(userData.appIcon);
+      saveProfile();
+      closeIconModal();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
 
 function toggleSidebar(open) {
   document.getElementById("sidebar").classList.toggle("open", open);
