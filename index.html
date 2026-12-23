@@ -24,7 +24,7 @@
   .mobile-header { display: none; position: sticky; top: 0; background: #131316; border-bottom: 1px solid #26262a; padding: 12px 16px; z-index: 90; align-items: center; justify-content: space-between; }
   .menu-btn { background: #1c1c21; border: 1px solid #323238; color: #fff; font-size: 18px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
   .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 140; }
-  .sidebar { width: 260px; background: #131316; border-right: 1px solid #26262a; padding: 18px; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; }
+  .sidebar { width: 260px; background: #131316; border-right: 1px solid #26262a; padding: 18px; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   .user-card { background: #1c1c21; padding: 12px; border-radius: 10px; font-size: 13px; }
   .user-email { font-weight: 600; word-break: break-all; margin-bottom: 4px; color: #fff; }
   .sync-badge { font-size: 11px; color: #30d158; margin-bottom: 8px; display: block; }
@@ -51,6 +51,10 @@
   .card { background: #16161a; border-radius: 10px; overflow: hidden; cursor: pointer; border: 2px solid transparent; display: flex; flex-direction: column; position: relative; }
   .card.watched { border-color: #30d158; }
   .card.watched img { opacity: .55; }
+  .card.selected { border-color: #ff453a !important; box-shadow: 0 0 0 2px rgba(255,69,58,0.45); }
+  .card.selected img { opacity: 0.7; }
+  .select-check { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 99px; background: rgba(20,20,24,0.85); border: 2px solid #8e8e93; color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; z-index: 6; }
+  .card.selected .select-check { background: #ff453a; border-color: #ff453a; }
   .watched-pill { position: absolute; top: 8px; right: 8px; background: #30d158; color: #000; font-weight: 700; font-size: 10px; padding: 3px 7px; border-radius: 99px; }
   .card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; background: #26262c; }
   .ph { width: 100%; aspect-ratio: 2/3; background: #26262c; display: flex; align-items: center; justify-content: center; padding: 12px; text-align: center; font-size: 13px; color: #8e8e93; }
@@ -168,7 +172,7 @@
 
   <div id="workspace" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button><button class="sec" id="selectModeBtn" style="padding:6px 12px;font-size:12px" onclick="toggleSelectMode()">☑ Select</button><button id="deleteSelectedBtn" style="display:none;padding:6px 12px;font-size:12px;background:#ff453a;border-color:#ff453a" onclick="deleteSelectedMovies()">🗑 Delete Selected (0)</button></div>
       <span id="cnt" style="color:#98989d;font-size:13px"></span>
     </div>
     <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
@@ -509,7 +513,7 @@ function renderSidebar() {
     const lst = userData.lists[id];
     const btn = document.createElement("div");
     btn.className = "list-btn" + (id === userData.activeListId ? " active" : "");
-    btn.onclick = () => { userData.activeListId = id; saveProfile(); renderSidebar(); populateGenres(); render(); toggleSidebar(false); repairMissingPosters(); };
+    btn.onclick = () => { selectMode = false; selectedIds.clear(); updateSelectUI(); userData.activeListId = id; saveProfile(); renderSidebar(); populateGenres(); render(); toggleSidebar(false); repairMissingPosters(); };
 
     const left = document.createElement("div");
     left.style.overflow = "hidden";
@@ -752,6 +756,64 @@ function populateGenres() {
   });
 }
 
+
+let selectMode = false;
+let selectedIds = new Set();
+
+function toggleSelectMode() {
+  selectMode = !selectMode;
+  selectedIds.clear();
+  updateSelectUI();
+  render();
+}
+
+function updateSelectUI() {
+  const sBtn = document.getElementById("selectModeBtn");
+  const dBtn = document.getElementById("deleteSelectedBtn");
+  if (!sBtn || !dBtn) return;
+  sBtn.textContent = selectMode ? "Cancel Select" : "☑ Select";
+  sBtn.style.background = selectMode ? "#3a3a42" : "#26262c";
+  if (selectMode) {
+    dBtn.style.display = "inline-block";
+    dBtn.textContent = `🗑 Delete Selected (${selectedIds.size})`;
+  } else {
+    dBtn.style.display = "none";
+  }
+}
+
+function toggleSelectItem(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  updateSelectUI();
+  render();
+}
+
+function deleteSelectedMovies() {
+  const lst = userData.lists[userData.activeListId];
+  if (!lst) return;
+  if (!selectedIds.size) return alert("Tap one or more movies or TV shows first to select them.");
+  const count = selectedIds.size;
+  if (!confirm(`Are you sure you want to delete ${count} selected ${count === 1 ? "title" : "titles"} from "${lst.name}"?`)) return;
+
+  lst.movies = lst.movies.filter(m => !selectedIds.has(m.id));
+  selectedIds.forEach(id => {
+    if (lst.watched) delete lst.watched[id];
+    if (lst.stars) delete lst.stars[id];
+  });
+
+  const counts = {};
+  lst.movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
+  lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
+
+  selectMode = false;
+  selectedIds.clear();
+  updateSelectUI();
+  saveProfile();
+  renderSidebar();
+  populateGenres();
+  render();
+}
+
 function toggleWatched(id) {
   const lst = userData.lists[userData.activeListId];
   if (!lst) return;
@@ -853,9 +915,17 @@ function render() {
   visible.forEach(m => {
     const isW = !!lst.watched[m.id];
     const myStars = (lst.stars || {})[m.id] || 0;
+    const isSel = selectMode && selectedIds.has(m.id);
     const card = document.createElement("div");
-    card.className = "card" + (isW ? " watched" : "");
-    card.onclick = () => toggleWatched(m.id);
+    card.className = "card" + (isW ? " watched" : "") + (isSel ? " selected" : "");
+    card.onclick = () => selectMode ? toggleSelectItem(m.id) : toggleWatched(m.id);
+
+    if (selectMode) {
+      const chk = document.createElement("div");
+      chk.className = "select-check";
+      chk.textContent = isSel ? "✓" : "";
+      card.appendChild(chk);
+    }
 
     if (isW) {
       const pill = document.createElement("div");
