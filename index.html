@@ -268,6 +268,7 @@
 </div>
 
 <script>
+}
 const SB_URL = "https://fthulyrpnpvpbilhkpbr.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0aHVseXJwbnB2cGJpbGhrcGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODUxMDIsImV4cCI6MjExMzU2MTEwMn0.pJkZ7gd4coU4HUE36lU2z_gBgD82lF5mbDZ-uDI703o";
 const TMDB_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxNTY1YzFjMGUxYTdlMzI5MDhiOTFiYzhiNGU4MTk3NiIsIm5iZiI6MTc5NzkwNTk0My4wMzIsInN1YiI6IjZiMjlkZTE3YTUwNjZkNTI0MDc0NjAwMiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.5NACseesKN1z_6PzmjH39qr7ivnqrpATdQkRdskWRDk";
@@ -1368,7 +1369,6 @@ if (sb) {
   sb.auth.getSession().then(({ data: { session } }) => {
     if (session && session.user) onUserLoggedIn(session.user);
   });
-}
-</script>
+}</script>
 </body>
 </html>
