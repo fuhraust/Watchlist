@@ -8,45 +8,37 @@
 <meta name="apple-mobile-web-app-title" content="Watchlist Hub">
 <meta name="theme-color" content="#0b0b0e">
 <title>Movie & TV Watchlist Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cloudflare.com"></script>
 <script src="https://cloudflare.com"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0b0b0e; color: #f5f5f7; margin: 0; display: flex; min-height: 100vh; padding-top: env(safe-area-inset-top); }
-  
-  /* Modals */
   .overlay { position: fixed; inset: 0; background: rgba(11,11,14,0.96); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
-  .modal-box { background: #16161a; border: 1px solid #2c2c30; border-radius: 16px; padding: 24px; max-width: 480px; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+  .modal-box { background: #16161a; border: 1px solid #2c2c30; border-radius: 16px; padding: 26px; max-width: 440px; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
   .modal-box h1, .modal-box h2 { margin: 0 0 8px; }
   .modal-box p { color: #98989d; font-size: 14px; margin: 0 0 16px; }
   .modal-box input, .modal-box textarea { width: 100%; margin-bottom: 12px; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #323238; background: #1c1c21; color: #fff; font-family: inherit; }
   .modal-box textarea { height: 180px; resize: vertical; }
-
-  /* Mobile Header */
+  .auth-msg { font-size: 13px; margin-bottom: 12px; color: #ff453a; min-height: 18px; }
   .mobile-header { display: none; position: sticky; top: 0; background: #131316; border-bottom: 1px solid #26262a; padding: 12px 16px; z-index: 90; align-items: center; justify-content: space-between; }
   .menu-btn { background: #1c1c21; border: 1px solid #323238; color: #fff; font-size: 18px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
   .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 140; }
-
-  /* Sidebar */
   .sidebar { width: 260px; background: #131316; border-right: 1px solid #26262a; padding: 18px; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; }
   .user-card { background: #1c1c21; padding: 12px; border-radius: 10px; font-size: 13px; }
-  .user-email { font-weight: 600; word-break: break-all; margin-bottom: 6px; color: #fff; }
+  .user-email { font-weight: 600; word-break: break-all; margin-bottom: 4px; color: #fff; }
+  .sync-badge { font-size: 11px; color: #30d158; margin-bottom: 8px; display: block; }
   .sidebar h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #8e8e93; margin: 6px 0 4px; }
   .list-items { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; }
   .list-btn { display: flex; justify-content: space-between; align-items: center; background: #1c1c21; border: 1px solid transparent; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: #e5e5ea; font-size: 13px; text-align: left; }
   .list-btn:hover { background: #25252b; }
   .list-btn.active { border-color: #0a84ff; background: #152438; font-weight: 600; }
   .del-btn { background: transparent; border: none; color: #ff453a; font-size: 16px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
-
-  /* Main Area */
   .main { flex: 1; padding: 20px 24px; overflow-y: auto; width: 100%; }
-  .keybox { background: #16161a; border: 1px solid #2c2c30; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .add-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
   .drop { flex: 1; min-width: 220px; border: 2px dashed #3a3a40; border-radius: 12px; padding: 18px; text-align: center; background: #131316; cursor: pointer; transition: .15s; }
   .drop.drag { border-color: #30d158; background: #16261b; }
   .paste-card { flex: 1; min-width: 180px; max-width: 240px; border: 1px solid #323238; border-radius: 12px; padding: 18px; text-align: center; background: #16161a; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-
-  /* Progress & Controls */
   .prog-wrap { background: #1c1c21; height: 8px; border-radius: 99px; overflow: hidden; margin: 10px 0 14px; }
   .prog-fill { background: #30d158; height: 100%; width: 0%; transition: width .25s; }
   .bar { position: sticky; top: 0; background: #0b0b0e; padding: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; z-index: 10; border-bottom: 1px solid #26262a; }
@@ -55,8 +47,6 @@
   button { cursor: pointer; background: #0a84ff; border-color: #0a84ff; font-weight: 600; }
   button.sec { background: #26262c; border-color: #3a3a42; }
   button.rand { background: #bf5af2; border-color: #bf5af2; }
-
-  /* Grid & Cards */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; margin-top: 16px; }
   .card { background: #16161a; border-radius: 10px; overflow: hidden; cursor: pointer; border: 2px solid transparent; display: flex; flex-direction: column; position: relative; }
   .card.watched { border-color: #30d158; }
@@ -73,8 +63,6 @@
   .stars span { opacity: 0.3; padding: 2px 0; }
   .stars span.on { opacity: 1; }
   .err { background: #450a0a; color: #fca5a5; padding: 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
-
-  /* Mobile / iPhone Layout */
   @media (max-width: 768px) {
     body { flex-direction: column; }
     .mobile-header { display: flex; }
@@ -98,18 +86,20 @@
 </div>
 <div class="sidebar-backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
 
-<!-- Sign In Modal -->
 <div class="overlay" id="loginOverlay">
   <div class="modal-box" style="text-align:center">
-    <h1>Movie & TV Watchlist Hub</h1>
-    <p>Sign in with your email to load your saved lists, ratings, and watch progress.</p>
-    <input type="email" id="emailInput" placeholder="Enter your email address..." onkeydown="if(event.key==='Enter') signIn()">
-    <button style="width:100%;padding:12px" onclick="signIn()">Continue with Email</button>
-    <div id="savedEmails" style="margin-top:16px;font-size:13px;color:#8e8e93"></div>
+    <h1>Watchlist Cloud Sync</h1>
+    <p>Sign in or create an account to sync your movie & TV lists across all your devices.</p>
+    <input type="email" id="emailInput" placeholder="Email address...">
+    <input type="password" id="passInput" placeholder="Password (min 6 characters)..." onkeydown="if(event.key==='Enter') handleAuth('login')">
+    <div class="auth-msg" id="authMsg"></div>
+    <div style="display:flex;gap:10px">
+      <button style="flex:1;padding:12px" onclick="handleAuth('login')">Sign In</button>
+      <button class="sec" style="flex:1;padding:12px" onclick="handleAuth('signup')">Create Account</button>
+    </div>
   </div>
 </div>
 
-<!-- Paste / Type List Modal -->
 <div class="overlay" id="pasteOverlay" style="display:none" onclick="if(event.target===this) closePaste()">
   <div class="modal-box">
     <h2>Paste or Type a Movie / TV List</h2>
@@ -123,33 +113,27 @@
   </div>
 </div>
 
-<!-- Sidebar -->
 <div class="sidebar" id="sidebar">
   <div class="user-card">
-    <div style="font-size:11px;color:#8e8e93">Signed in as</div>
+    <div style="font-size:11px;color:#8e8e93">Cloud Account</div>
     <div class="user-email" id="displayEmail"></div>
-    <button class="sec" style="width:100%;padding:7px;font-size:12px" onclick="signOut()">Switch Email / Sign Out</button>
+    <span class="sync-badge" id="syncStatus">☁️ Synced</span>
+    <button class="sec" style="width:100%;padding:7px;font-size:12px" onclick="signOut()">Sign Out</button>
   </div>
 
   <h3>My Saved Lists</h3>
   <div class="list-items" id="listItems"></div>
 
   <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #26262a;padding-top:12px">
-    <button class="sec" onclick="exportBackup()">Export Profile Backup</button>
-    <button class="sec" onclick="document.getElementById('backupFile').click()">Restore Backup</button>
+    <button class="sec" onclick="refreshFromCloud()">↻ Sync Now</button>
+    <button class="sec" onclick="exportBackup()">Export Backup (.json)</button>
+    <button class="sec" onclick="document.getElementById('backupFile').click()">Import Backup</button>
     <input type="file" id="backupFile" accept=".json" style="display:none" onchange="importBackup(this.files[0])">
   </div>
 </div>
 
-<!-- Main Workspace -->
 <div class="main">
   <div class="err" id="err"></div>
-
-  <div class="keybox">
-    <span style="font-weight:600;font-size:13px">TMDb API Key:</span>
-    <input id="apiKeyInput" placeholder="Paste 32-character TMDb API key..." oninput="saveKey(this.value)">
-    <span id="keyStatus" style="color:#30d158;font-size:12px"></span>
-  </div>
 
   <div class="add-row">
     <div class="drop" id="drop" onclick="document.getElementById('file').click()">
@@ -202,38 +186,124 @@
 </div>
 
 <script>
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cloudflare.com";
-}
+const SB_URL = ["https:/", "fthulyronpvpbilhkpbr.supabase.co"].join("/");
+const SB_KEY = "sb_publishable_nHw6DVKzfSppskc1UcVxsQ_5kGtILZ4";
+const API_KEY = "1565c1c0e1a7e32968b91bc8b4e81976";
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
 
 const API_BASE = ["https:/", "api.themoviedb.org", "3"].join("/");
 const IMG_BASE = ["https:/", "image.tmdb.org", "t", "p", "w500"].join("/");
 
-let currentEmail = localStorage.getItem("hub_active_email") || "";
-let API_KEY = localStorage.getItem("tmdb_api_key") || "";
+let currentUser = null;
 let userData = { lists: {}, activeListId: null };
+let saveTimer = null;
 
 function toggleSidebar(open) {
   document.getElementById("sidebar").classList.toggle("open", open);
   document.getElementById("backdrop").classList.toggle("open", open);
 }
 
-const keyInput = document.getElementById("apiKeyInput");
-if (API_KEY) {
-  keyInput.value = API_KEY;
-  document.getElementById("keyStatus").textContent = "Saved ✓";
-}
-
-function saveKey(val) {
-  API_KEY = val.trim();
-  localStorage.setItem("tmdb_api_key", API_KEY);
-  document.getElementById("keyStatus").textContent = API_KEY.length === 32 ? "Saved ✓" : "";
-}
-
 function showError(msg) {
   const el = document.getElementById("err");
   el.textContent = msg;
   el.style.display = "block";
+}
+
+function setSyncText(txt, color = "#30d158") {
+  const el = document.getElementById("syncStatus");
+  el.textContent = txt;
+  el.style.color = color;
+}
+
+async function handleAuth(mode) {
+  const email = document.getElementById("emailInput").value.trim();
+  const password = document.getElementById("passInput").value;
+  const msg = document.getElementById("authMsg");
+  msg.style.color = "#ff453a";
+  if (!email || password.length < 6) {
+    msg.textContent = "Enter a valid email and a password of at least 6 characters.";
+    return;
+  }
+  msg.style.color = "#98989d";
+  msg.textContent = mode === "signup" ? "Creating account..." : "Signing in...";
+
+  const { data, error } = mode === "signup"
+    ? await sb.auth.signUp({ email, password })
+    : await sb.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    msg.style.color = "#ff453a";
+    msg.textContent = error.message;
+    return;
+  }
+  if (data.user) {
+    msg.textContent = "";
+    await onUserLoggedIn(data.user);
+  }
+}
+
+async function onUserLoggedIn(user) {
+  currentUser = user;
+  document.getElementById("loginOverlay").style.display = "none";
+  document.getElementById("displayEmail").textContent = user.email;
+  await refreshFromCloud();
+}
+
+async function refreshFromCloud() {
+  if (!currentUser) return;
+  setSyncText("☁️ Loading from cloud...", "#ffd60a");
+  const { data, error } = await sb
+    .from("user_watchlists")
+    .select("data")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    setSyncText("⚠️ Sync error", "#ff453a");
+    showError("Cloud sync error: " + error.message);
+    return;
+  }
+
+  if (data && data.data) {
+    userData = data.data;
+    if (!userData.lists) userData.lists = {};
+  } else {
+    userData = { lists: {}, activeListId: null };
+    await pushToCloud();
+  }
+
+  setSyncText("☁️ Synced across devices");
+  renderSidebar();
+  populateGenres();
+  render();
+}
+
+function saveProfile() {
+  if (!currentUser) return;
+  setSyncText("☁️ Saving...", "#ffd60a");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushToCloud, 400);
+}
+
+async function pushToCloud() {
+  if (!currentUser) return;
+  const { error } = await sb
+    .from("user_watchlists")
+    .upsert({ user_id: currentUser.id, data: userData });
+  if (error) {
+    setSyncText("⚠️ Save failed", "#ff453a");
+    showError("Could not save to cloud: " + error.message);
+  } else {
+    setSyncText("☁️ Synced across devices");
+  }
+}
+
+async function signOut() {
+  await sb.auth.signOut();
+  currentUser = null;
+  userData = { lists: {}, activeListId: null };
+  toggleSidebar(false);
+  document.getElementById("loginOverlay").style.display = "flex";
 }
 
 function openPaste() {
@@ -250,58 +320,6 @@ function submitPastedList() {
   if (!rawText) return alert("Please paste or type at least one movie or TV show.");
   closePaste();
   buildListFromPlainText(name, rawText);
-}
-
-function storageKey(email) {
-  return "hub_profile_" + email.toLowerCase().trim();
-}
-
-function loadSavedEmails() {
-  const keys = Object.keys(localStorage).filter(k => k.startsWith("hub_profile_"));
-  if (!keys.length) return;
-  const wrap = document.getElementById("savedEmails");
-  wrap.innerHTML = "Recent accounts: ";
-  keys.forEach(k => {
-    const em = k.replace("hub_profile_", "");
-    const a = document.createElement("a");
-    a.href = "#";
-    a.style.color = "#64d2ff";
-    a.style.marginRight = "10px";
-    a.textContent = em;
-    a.onclick = e => { e.preventDefault(); document.getElementById("emailInput").value = em; signIn(); };
-    wrap.appendChild(a);
-  });
-}
-
-function signIn() {
-  const em = document.getElementById("emailInput").value.trim().toLowerCase();
-  if (!em || !em.includes("@")) return alert("Please enter a valid email address.");
-  currentEmail = em;
-  localStorage.setItem("hub_active_email", currentEmail);
-  const raw = localStorage.getItem(storageKey(currentEmail));
-  userData = raw ? JSON.parse(raw) : { lists: {}, activeListId: null };
-  document.getElementById("loginOverlay").style.display = "none";
-  document.getElementById("displayEmail").textContent = currentEmail;
-  renderSidebar();
-  populateGenres();
-  render();
-}
-
-function signOut() {
-  localStorage.removeItem("hub_active_email");
-  currentEmail = "";
-  toggleSidebar(false);
-  document.getElementById("loginOverlay").style.display = "flex";
-  loadSavedEmails();
-}
-
-function saveProfile() {
-  if (!currentEmail) return;
-  try {
-    localStorage.setItem(storageKey(currentEmail), JSON.stringify(userData));
-  } catch (e) {
-    showError("Browser storage is full. Delete an unused list or export a profile backup.");
-  }
 }
 
 function renderSidebar() {
@@ -335,7 +353,7 @@ function renderSidebar() {
     del.textContent = "✕";
     del.onclick = e => {
       e.stopPropagation();
-      if (confirm(`Delete "${lst.name}" and its progress?`)) {
+      if (confirm(`Delete "${lst.name}" from all your devices?`)) {
         delete userData.lists[id];
         if (userData.activeListId === id) userData.activeListId = null;
         saveProfile();
@@ -374,14 +392,10 @@ function parseCSV(text) {
 }
 
 function stripRTF(rtf) {
-  return rtf
-    .replace(/\\par[d]?/g, "\n")
-    .replace(/\{\*?\\[^{}]+}|[{}]|\\\n?[A-Za-z]+\n?(?:-?\d+)?[ ]?/g, "")
-    .trim();
+  return rtf.replace(/\\par[d]?/g, "\n").replace(/\{\*?\\[^{}]+}|[{}]|\\\n?[A-Za-z]+\n?(?:-?\d+)?[ ]?/g, "").trim();
 }
 
 async function extractPDFText(arrayBuffer) {
-  if (!window.pdfjsLib) throw new Error("PDF reader unavailable offline.");
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = "";
   for (let p = 1; p <= pdf.numPages; p++) {
@@ -403,10 +417,6 @@ async function fetchPoster(m) {
   try {
     if (m.id && m.id.startsWith("tt")) {
       const res = await fetch(`${API_BASE}/find/${m.id}?api_key=${API_KEY}&external_source=imdb_id`);
-      if (res.status === 401) {
-        showError("Invalid TMDb API Key (401). Check the key pasted in the box above.");
-        return "";
-      }
       const r = await res.json();
       for (const k of ["movie_results", "tv_results", "tv_episode_results"]) {
         const hit = (r[k] || []).find(x => x.poster_path);
@@ -420,10 +430,6 @@ async function fetchPoster(m) {
     const y = m.year ? `&year=${m.year}` : "";
     const endpoint = m.isTV ? "search/tv" : "search/multi";
     const res = await fetch(`${API_BASE}/${endpoint}?api_key=${API_KEY}&query=${q}${y}`);
-    if (res.status === 401) {
-      showError("Invalid TMDb API Key (401). Check the key pasted in the box above.");
-      return "";
-    }
     const r = await res.json();
     const hit = (r.results || []).find(x => x.poster_path);
     if (hit) {
@@ -442,10 +448,6 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove("drag"); handleFi
 
 async function handleFile(file) {
   if (!file) return;
-  if (!API_KEY) {
-    showError("Paste your 32-character TMDb API key into the box at the top first, then select your file again!");
-    return;
-  }
   document.getElementById("err").style.display = "none";
   const ext = file.name.split(".").pop().toLowerCase();
   const baseName = file.name.replace(/\.[^.]+$/, "");
@@ -454,17 +456,14 @@ async function handleFile(file) {
     if (ext === "pdf") {
       document.getElementById("workspace").style.display = "block";
       document.getElementById("cnt").textContent = "Reading PDF pages...";
-      const txt = await extractPDFText(await file.arrayBuffer());
-      return buildListFromPlainText(baseName, txt);
+      return buildListFromPlainText(baseName, await extractPDFText(await file.arrayBuffer()));
     }
     if (ext === "docx") {
-      if (!window.mammoth) throw new Error("DOCX reader unavailable offline.");
       const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
       return buildListFromPlainText(baseName, res.value);
     }
     if (ext === "rtf") {
-      const raw = await file.text();
-      return buildListFromPlainText(baseName, stripRTF(raw));
+      return buildListFromPlainText(baseName, stripRTF(await file.text()));
     }
 
     const text = await file.text();
@@ -484,12 +483,9 @@ async function handleFile(file) {
         const relDate = ((idx("release date") >= 0 ? r[idx("release date")] : "") || year).trim();
         movies.push({
           id: ((idx("const") >= 0 ? r[idx("const")] : "") || ("m_" + i)).trim(),
-          pos: i,
-          title,
-          series: getSeriesName(title),
+          pos: i, title, series: getSeriesName(title),
           isTV: tType.includes("tv series") || tType.includes("tv mini") || tType.includes("tv episode"),
-          year,
-          relDate,
+          year, relDate,
           rating: (idx("imdb rating") >= 0 ? r[idx("imdb rating")] : "").trim(),
           genres: (idx("genres") >= 0 ? r[idx("genres")] : "").trim(),
           director: (idx("directors") >= 0 ? r[idx("directors")] : "").trim(),
@@ -500,16 +496,10 @@ async function handleFile(file) {
     } else {
       await buildListFromPlainText(baseName, text);
     }
-  } catch (err) {
-    showError("Could not read file: " + err.message);
-  }
+  } catch (err) { showError("Could not read file: " + err.message); }
 }
 
 async function buildListFromPlainText(baseName, rawText) {
-  if (!API_KEY) {
-    showError("Paste your 32-character TMDb API key into the box at the top first!");
-    return;
-  }
   const movies = [];
   rawText.split(/\r?\n/).forEach((line, i) => {
     let clean = line.replace(/^[\s•\-\*\u2022\u25E6\u25AA\[\]xX✓✔]+/, "").replace(/^\d+[\.\)\-:]\s*/, "").trim();
@@ -518,24 +508,12 @@ async function buildListFromPlainText(baseName, rawText) {
     const title = m ? m[1].trim() : clean;
     const year = m ? m[2] : "";
     movies.push({
-      id: "m_" + Date.now() + "_" + i,
-      pos: movies.length + 1,
-      title,
-      series: getSeriesName(title),
-      isTV: false,
-      year,
-      relDate: year,
-      rating: "",
-      genres: "",
-      director: "",
-      p: ""
+      id: "m_" + Date.now() + "_" + i, pos: movies.length + 1, title,
+      series: getSeriesName(title), isTV: false, year, relDate: year,
+      rating: "", genres: "", director: "", p: ""
     });
   });
-
-  if (!movies.length) {
-    showError("No movie or TV titles were found in that document.");
-    return;
-  }
+  if (!movies.length) { showError("No movie or TV titles found."); return; }
   await finalizeNewList(baseName, movies);
 }
 
@@ -547,7 +525,6 @@ async function finalizeNewList(baseName, movies) {
 
   userData.lists[listId] = { name: baseName, movies, watched: {}, stars: {} };
   userData.activeListId = listId;
-  saveProfile();
   renderSidebar();
   populateGenres();
   render();
@@ -558,7 +535,7 @@ async function finalizeNewList(baseName, movies) {
     document.getElementById("cnt").textContent = `Fetching posters: ${Math.min(i + 10, movies.length)}/${movies.length}...`;
     if (userData.activeListId === listId) render();
   }
-  saveProfile();
+  await pushToCloud();
   renderSidebar();
   if (userData.activeListId === listId) render();
 }
@@ -608,10 +585,10 @@ function pickRandom() {
 }
 
 function exportBackup() {
-  const blob = new Blob([JSON.stringify({ email: currentEmail, data: userData })], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ data: userData })], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `watchlist_backup_${currentEmail.split("@")[0]}.json`;
+  a.download = "watchlist_cloud_backup.json";
   a.click();
 }
 
@@ -621,11 +598,11 @@ async function importBackup(file) {
     const parsed = JSON.parse(await file.text());
     if (parsed.data && parsed.data.lists) {
       userData = parsed.data;
-      saveProfile();
+      await pushToCloud();
       renderSidebar();
       populateGenres();
       render();
-      alert("Backup restored successfully!");
+      alert("Backup uploaded and synced to your cloud account!");
     }
   } catch { alert("Invalid backup file."); }
 }
@@ -737,12 +714,9 @@ function render() {
   document.getElementById("cnt").textContent = `Showing ${list.length} • ${wTotal}/${total} watched (${pct}%)`;
 }
 
-if (currentEmail) {
-  document.getElementById("emailInput").value = currentEmail;
-  signIn();
-} else {
-  loadSavedEmails();
-}
+sb.auth.getSession().then(({ data: { session } }) => {
+  if (session && session.user) onUserLoggedIn(session.user);
+});
 </script>
 </body>
 </html>
