@@ -168,7 +168,7 @@
 
   <div id="workspace" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button></div>
       <span id="cnt" style="color:#98989d;font-size:13px"></span>
     </div>
     <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
@@ -359,6 +359,19 @@ async function signOut() {
 }
 
 
+
+function renameActiveList() {
+  const lst = userData.lists[userData.activeListId];
+  if (!lst) return;
+  const next = prompt("Enter new list name:", lst.name);
+  if (next && next.trim()) {
+    lst.name = next.trim();
+    saveProfile();
+    renderSidebar();
+    render();
+  }
+}
+
 function openAppend() {
   const lst = userData.lists[userData.activeListId];
   if (!lst) return;
@@ -505,6 +518,27 @@ function renderSidebar() {
     const wCount = Object.keys(lst.watched || {}).length;
     left.innerHTML = `<div>${lst.name}</div><div style="font-size:11px;color:#8e8e93">${wCount}/${lst.movies.length} watched</div>`;
 
+    const actions = document.createElement("div");
+    actions.style.display = "flex";
+    actions.style.alignItems = "center";
+    actions.style.flexShrink = "0";
+
+    const ren = document.createElement("button");
+    ren.className = "del-btn";
+    ren.style.color = "#8e8e93";
+    ren.title = "Rename list";
+    ren.textContent = "✎";
+    ren.onclick = e => {
+      e.stopPropagation();
+      const next = prompt("Enter new list name:", lst.name);
+      if (next && next.trim()) {
+        lst.name = next.trim();
+        saveProfile();
+        renderSidebar();
+        render();
+      }
+    };
+
     const del = document.createElement("button");
     del.className = "del-btn";
     del.title = "Delete list";
@@ -522,7 +556,9 @@ function renderSidebar() {
     };
 
     btn.appendChild(left);
-    btn.appendChild(del);
+    actions.appendChild(ren);
+    actions.appendChild(del);
+    btn.appendChild(actions);
     container.appendChild(btn);
   });
 }
