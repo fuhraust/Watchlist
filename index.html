@@ -134,6 +134,21 @@
   </div>
 </div>
 
+
+<div class="overlay" id="linkOverlay" style="display:none" onclick="if(event.target===this) closeLinkModal()">
+  <div class="modal-box">
+    <h2 id="linkModalTitle">Add Quick Link</h2>
+    <p>Automatically fetches the site's icon, or enter any emoji / image URL to customize it.</p>
+    <input id="linkLabelInput" placeholder="Name (e.g., IMDb, Letterboxd)...">
+    <input id="linkUrlInput" placeholder="URL (e.g., https://imdb.com)...">
+    <input id="linkIconInput" placeholder="Custom Icon (optional: paste an emoji like 🎬 or image URL)">
+    <div style="display:flex;gap:10px">
+      <button class="sec" style="flex:1" onclick="closeLinkModal()">Cancel</button>
+      <button style="flex:1" onclick="saveQuickLinkModal()">Save Link</button>
+    </div>
+  </div>
+</div>
+
 <div class="sidebar" id="sidebar">
   <div class="user-card">
     <div style="font-size:11px;color:#8e8e93">Cloud Account</div>
@@ -508,6 +523,55 @@ function submitPastedList() {
 }
 
 
+let editingLinkIdx = -1;
+
+function getAutoFavicon(url) {
+  try {
+    const host = new URL(url).hostname;
+    return ["https:/", "google.com", "s2", "favicons?domain=" + encodeURIComponent(host) + "&sz=64"].join("/");
+  } catch {
+    return "";
+  }
+}
+
+function openLinkModal(idx = -1) {
+  editingLinkIdx = idx;
+  const links = userData.quickLinks || [];
+  const existing = idx >= 0 ? links[idx] : null;
+  document.getElementById("linkModalTitle").textContent = existing ? "Edit Quick Link" : "Add Quick Link";
+  document.getElementById("linkLabelInput").value = existing ? existing.label : "";
+  document.getElementById("linkUrlInput").value = existing ? existing.url : "";
+  document.getElementById("linkIconInput").value = existing ? (existing.customIcon || "") : "";
+  document.getElementById("linkOverlay").style.display = "flex";
+}
+
+function closeLinkModal() {
+  document.getElementById("linkOverlay").style.display = "none";
+  editingLinkIdx = -1;
+}
+
+function saveQuickLinkModal() {
+  const label = document.getElementById("linkLabelInput").value.trim();
+  let url = document.getElementById("linkUrlInput").value.trim();
+  const customIcon = document.getElementById("linkIconInput").value.trim();
+  if (!label) return alert("Please enter a link name.");
+  if (!url) return alert("Please enter a URL.");
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+
+  if (!userData.quickLinks) userData.quickLinks = [];
+  const entry = { label, url, customIcon };
+  if (editingLinkIdx >= 0) userData.quickLinks[editingLinkIdx] = entry;
+  else userData.quickLinks.push(entry);
+
+  closeLinkModal();
+  saveProfile();
+  renderQuickLinks();
+}
+
+function addQuickLink() {
+  openLinkModal(-1);
+}
+
 function renderQuickLinks() {
   const box = document.getElementById("quickLinksList");
   if (!box) return;
@@ -519,40 +583,67 @@ function renderQuickLinks() {
   }
   links.forEach((item, idx) => {
     const row = document.createElement("div");
-    row.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#1c1c21;padding:6px 10px;border-radius:6px;font-size:12px";
+    row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1c1c21;padding:6px 8px;border-radius:6px;font-size:12px";
+
     const a = document.createElement("a");
     a.href = item.url;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-    a.textContent = item.label;
-    a.style.cssText = "color:#64d2ff;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1";
+    a.style.cssText = "display:flex;align-items:center;gap:7px;color:#64d2ff;text-decoration:none;overflow:hidden;flex:1;min-width:0";
+
+    const custom = (item.customIcon || "").trim();
+    if (custom && !/^https?:\/\//i.test(custom) && !custom.startsWith("data:")) {
+      const em = document.createElement("span");
+      em.textContent = custom;
+      em.style.cssText = "font-size:15px;line-height:1;flex-shrink:0";
+      a.appendChild(em);
+    } else {
+      const ico = document.createElement("img");
+      ico.src = custom || getAutoFavicon(item.url);
+      ico.style.cssText = "width:16px;height:16px;border-radius:4px;object-fit:contain;flex-shrink:0;background:#2c2c32";
+      ico.onerror = () => {
+        const fb = document.createElement("span");
+        fb.textContent = "🔗";
+        fb.style.cssText = "font-size:13px;flex-shrink:0";
+        ico.replaceWith(fb);
+      };
+      a.appendChild(ico);
+    }
+
+    const span = document.createElement("span");
+    span.textContent = item.label;
+    span.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    a.appendChild(span);
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;align-items:center;flex-shrink:0";
+
+    const edit = document.createElement("button");
+    edit.className = "del-btn";
+    edit.style.cssText = "color:#8e8e93;font-size:12px;padding:2px 5px";
+    edit.title = "Edit link or icon";
+    edit.textContent = "✎";
+    edit.onclick = () => openLinkModal(idx);
+
     const del = document.createElement("button");
     del.className = "del-btn";
-    del.style.fontSize = "12px";
+    del.style.cssText = "font-size:12px;padding:2px 5px";
+    del.title = "Remove link";
     del.textContent = "✕";
     del.onclick = () => {
       userData.quickLinks.splice(idx, 1);
       saveProfile();
       renderQuickLinks();
     };
+
+    actions.appendChild(edit);
+    actions.appendChild(del);
     row.appendChild(a);
-    row.appendChild(del);
+    row.appendChild(actions);
     box.appendChild(row);
   });
 }
 
-function addQuickLink() {
-  const label = prompt("Link name:");
-  if (!label || !label.trim()) return;
-  let url = prompt("Paste URL (e.g., https://example.com):");
-  if (!url || !url.trim()) return;
-  url = url.trim();
-  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  if (!userData.quickLinks) userData.quickLinks = [];
-  userData.quickLinks.push({ label: label.trim(), url });
-  saveProfile();
-  renderQuickLinks();
-}
 
 function renderSidebar() {
   const container = document.getElementById("listItems");
