@@ -178,20 +178,20 @@
     <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
 
     <div class="bar">
-      <input id="q" placeholder="Search title, series, genre..." oninput="renderLimit=120;render()">
-      <select id="genreFilter" onchange="renderLimit=120;render()"><option value="all">All Genres</option></select>
-      <select id="tFilter" onchange="renderLimit=120;render()">
+      <input id="q" placeholder="Search title, series, genre..." oninput="render()">
+      <select id="genreFilter" onchange="render()"><option value="all">All Genres</option></select>
+      <select id="tFilter" onchange="render()">
         <option value="all">Movies & TV</option>
         <option value="movie">Movies Only</option>
         <option value="tv">TV Shows Only</option>
         <option value="series">Series / Franchises</option>
       </select>
-      <select id="f" onchange="renderLimit=120;render()">
+      <select id="f" onchange="render()">
         <option value="all">All Status</option>
         <option value="unwatched">To Watch</option>
         <option value="watched">Watched</option>
       </select>
-      <select id="s" onchange="renderLimit=120;render()">
+      <select id="s" onchange="render()">
         <option value="pos">Sort: List Order</option>
         <option value="series">Sort: By Series / Franchise</option>
         <option value="date_asc">Sort: Release Date (Oldest)</option>
@@ -220,7 +220,6 @@ const TMDB_HEADERS = { Authorization: "Bearer " + TMDB_TOKEN, accept: "applicati
 let currentUser = null;
 let userData = { lists: {}, activeListId: null };
 let saveTimer = null;
-let renderLimit = 120;
 
 function toggleSidebar(open) {
   document.getElementById("sidebar").classList.toggle("open", open);
@@ -967,8 +966,7 @@ function render() {
 
   const g = document.getElementById("g");
   g.innerHTML = "";
-  const visible = list.slice(0, renderLimit);
-  visible.forEach(m => {
+  list.forEach(m => {
     const isW = !!lst.watched[m.id];
     const myStars = (lst.stars || {})[m.id] || 0;
     const isSel = selectMode && selectedIds.has(m.id);
@@ -1035,14 +1033,7 @@ function render() {
     card.appendChild(info); g.appendChild(card);
   });
 
-  if (list.length > renderLimit) {
-    const more = document.createElement("button");
-    more.style.cssText = "grid-column:1/-1;padding:14px;margin-top:8px";
-    more.textContent = `Show More (${list.length - renderLimit} remaining)`;
-    more.onclick = () => { renderLimit += 120; render(); };
-    g.appendChild(more);
-  }
-  document.getElementById("cnt").textContent = `Showing ${visible.length} of ${list.length} • ${wTotal}/${total} watched (${pct}%)`;
+  document.getElementById("cnt").textContent = `Showing ${list.length} • ${wTotal}/${total} watched (${pct}%)`;
 }
 
 if (sb) {
