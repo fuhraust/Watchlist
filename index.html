@@ -113,6 +113,23 @@
   </div>
 </div>
 
+
+<div class="overlay" id="appendOverlay" style="display:none" onclick="if(event.target===this) closeAppend()">
+  <div class="modal-box">
+    <h2 id="appendModalTitle">Add to List</h2>
+    <p>Type/paste titles below (one per line) OR choose a CSV, PDF, DOCX, or TXT file to merge into this list.</p>
+    <textarea id="appendListText" placeholder="e.g.&#10;Terrifier 3 (2024)&#10;Nosferatu (2024)&#10;From"></textarea>
+    <div style="margin-bottom:12px">
+      <button class="sec" style="width:100%" onclick="document.getElementById('appendFile').click()">📎 Or Select File to Merge (CSV / PDF / DOCX / TXT)</button>
+      <input type="file" id="appendFile" accept=".csv,.txt,.pdf,.docx,.rtf" style="display:none" onchange="handleAppendFile(this.files[0])">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="sec" style="flex:1" onclick="closeAppend()">Cancel</button>
+      <button style="flex:1" onclick="submitAppendText()">+ Add to List</button>
+    </div>
+  </div>
+</div>
+
 <div class="sidebar" id="sidebar">
   <div class="user-card">
     <div style="font-size:11px;color:#8e8e93">Cloud Account</div>
@@ -151,7 +168,7 @@
 
   <div id="workspace" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <h2 id="activeListTitle" style="margin:0;font-size:20px"></h2>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button></div>
       <span id="cnt" style="color:#98989d;font-size:13px"></span>
     </div>
     <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
@@ -339,6 +356,112 @@ async function signOut() {
   userData = { lists: {}, activeListId: null };
   toggleSidebar(false);
   document.getElementById("loginOverlay").style.display = "flex";
+}
+
+
+function openAppend() {
+  const lst = userData.lists[userData.activeListId];
+  if (!lst) return;
+  document.getElementById("appendModalTitle").textContent = "Add to: " + lst.name;
+  document.getElementById("appendListText").value = "";
+  document.getElementById("appendOverlay").style.display = "flex";
+}
+function closeAppend() {
+  document.getElementById("appendOverlay").style.display = "none";
+}
+function submitAppendText() {
+  const raw = document.getElementById("appendListText").value.trim();
+  if (!raw) return alert("Enter at least one movie or TV show, or select a file.");
+  closeAppend();
+  appendPlainTextToActive(raw);
+}
+async function handleAppendFile(file) {
+  if (!file) return;
+  closeAppend();
+  const ext = file.name.split(".").pop().toLowerCase();
+  try {
+    if (ext === "pdf") return appendPlainTextToActive(await extractPDFText(await file.arrayBuffer()));
+    if (ext === "docx") {
+      const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return appendPlainTextToActive(res.value);
+    }
+    if (ext === "rtf") return appendPlainTextToActive(stripRTF(await file.text()));
+    const text = await file.text();
+    const rows = parseCSV(text);
+    const headers = rows[0].map(h => h.trim().toLowerCase());
+    const isCSV = ext === "csv" && (headers.includes("title") || headers.includes("name") || headers.includes("const"));
+    if (isCSV) {
+      const newMovies = [];
+      const idx = name => headers.indexOf(name);
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const title = ((idx("title") >= 0 ? r[idx("title")] : (idx("name") >= 0 ? r[idx("name")] : r[0])) || "").trim();
+        if (!title) continue;
+        const tType = (idx("title type") >= 0 ? r[idx("title type")] : "").toLowerCase();
+        const year = (idx("year") >= 0 ? r[idx("year")] : "").trim();
+        const relDate = ((idx("release date") >= 0 ? r[idx("release date")] : "") || year).trim();
+        newMovies.push({
+          id: ((idx("const") >= 0 ? r[idx("const")] : "") || ("m_" + Date.now() + "_" + i)).trim(),
+          pos: 0, title, series: getSeriesName(title),
+          isTV: tType.includes("tv series") || tType.includes("tv mini") || tType.includes("tv episode"),
+          year, relDate,
+          rating: (idx("imdb rating") >= 0 ? r[idx("imdb rating")] : "").trim(),
+          genres: (idx("genres") >= 0 ? r[idx("genres")] : "").trim(),
+          director: (idx("directors") >= 0 ? r[idx("directors")] : "").trim(),
+          p: ""
+        });
+      }
+      await mergeMoviesIntoActive(newMovies);
+    } else {
+      await appendPlainTextToActive(text);
+    }
+  } catch (err) { showError("Could not read file: " + err.message); }
+}
+async function appendPlainTextToActive(rawText) {
+  const newMovies = [];
+  rawText.split(/\r?\n/).forEach((line, i) => {
+    let clean = line.replace(/^[\s•\-\*\u2022\u25E6\u25AA\[\]xX✓✔]+/, "").replace(/^\d+[\.\)\-:]\s*/, "").trim();
+    if (!clean || clean.length < 2) return;
+    const m = clean.match(/^(.*?)\s*\((\d{4})\)$/);
+    const title = m ? m[1].trim() : clean;
+    const year = m ? m[2] : "";
+    newMovies.push({
+      id: "m_" + Date.now() + "_" + i, pos: 0, title,
+      series: getSeriesName(title), isTV: false, year, relDate: year,
+      rating: "", genres: "", director: "", p: ""
+    });
+  });
+  if (!newMovies.length) return showError("No movie or TV titles found.");
+  await mergeMoviesIntoActive(newMovies);
+}
+async function mergeMoviesIntoActive(newMovies) {
+  const lst = userData.lists[userData.activeListId];
+  if (!lst) return;
+  const existingIds = new Set(lst.movies.map(m => m.id));
+  const existingKeys = new Set(lst.movies.map(m => (m.title + "_" + m.year).toLowerCase()));
+  const unique = newMovies.filter(m => !existingIds.has(m.id) && !existingKeys.has((m.title + "_" + m.year).toLowerCase()));
+  if (!unique.length) return alert("All of those titles are already in this list!");
+
+  unique.forEach((m, idx) => { m.pos = lst.movies.length + idx + 1; });
+  lst.movies.push(...unique);
+
+  const counts = {};
+  lst.movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
+  lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
+
+  renderSidebar();
+  populateGenres();
+  render();
+
+  for (let i = 0; i < unique.length; i += 10) {
+    const batch = unique.slice(i, i + 10);
+    await Promise.all(batch.map(async m => { m.p = await fetchPoster(m); }));
+    document.getElementById("cnt").textContent = `Fetching posters for added titles: ${Math.min(i + 10, unique.length)}/${unique.length}...`;
+  }
+  await pushToCloud();
+  renderSidebar();
+  populateGenres();
+  render();
 }
 
 function openPaste() {
