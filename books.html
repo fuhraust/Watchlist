@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Book Hub"><meta name="theme-color" content="#0b0b0e"><title>Book Library & Reading Tracker</title><link id="appFavicon" rel="icon" type="image/png" href=""><link id="appleTouchIcon" rel="apple-touch-icon" href=""><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0b0b0e;color:#f5f5f7;margin:0;display:flex;min-height:100vh;padding-top:env(safe-area-inset-top)}.overlay{position:fixed;inset:0;background:rgba(11,11,14,.96);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}.modal-box{background:#16161a;border:1px solid #2c2c30;border-radius:16px;padding:26px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,.6)}.modal-box h1,.modal-box h2{margin:0 0 8px}.modal-box p{color:#98989d;font-size:14px;margin:0 0 16px}.modal-box input,.modal-box textarea,.modal-box select{width:100%;margin-bottom:12px;padding:12px;font-size:16px;border-radius:10px;border:1px solid #323238;background:#1c1c21;color:#fff;font-family:inherit}.modal-box textarea{height:180px;resize:vertical}.auth-msg{font-size:13px;margin-bottom:12px;color:#ff453a;min-height:18px;word-break:break-word}.mobile-header{display:none;position:sticky;top:0;background:#131316;border-bottom:1px solid #26262a;padding:12px 16px;z-index:90;align-items:center;justify-content:space-between}.menu-btn{background:#1c1c21;border:1px solid #323238;color:#fff;font-size:18px;padding:6px 12px;border-radius:8px;cursor:pointer}.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:140}.sidebar{width:260px;background:#131316;border-right:1px solid #26262a;padding:18px;display:flex;flex-direction:column;gap:14px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}.user-card{background:#1c1c21;padding:12px;border-radius:10px;font-size:13px}.user-email{font-weight:600;word-break:break-all;margin-bottom:4px;color:#fff}.sync-badge{font-size:11px;color:#30d158;margin-bottom:8px;display:block}.sidebar h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:6px 0 4px}.main{flex:1;padding:20px 24px;overflow-y:auto;width:100%}.add-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;background:#131316;border:1px solid #2c2c30;border-radius:12px;padding:12px}.prog-wrap{background:#1c1c21;height:8px;border-radius:99px;overflow:hidden;margin:10px 0 14px}.prog-fill{background:#30d158;height:100%;width:0%;transition:width .25s}.bar{position:sticky;top:0;background:#0b0b0e;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;z-index:10;border-bottom:1px solid #26262a}input,select,button{padding:10px 12px;border-radius:8px;border:1px solid #323238;background:#1c1c21;color:#fff;font-size:14px}input{flex:1;min-width:160px}button{cursor:pointer;background:#ff9f0a;border-color:#ff9f0a;color:#000;font-weight:700}button.sec{background:#26262c;border-color:#3a3a42;color:#fff;font-weight:600}button.rand{background:#bf5af2;border-color:#bf5af2;color:#fff;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px;margin-top:16px}.card{background:#16161a;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid transparent;display:flex;flex-direction:column;position:relative}.card.read{border-color:#30d158}.card.read img{opacity:.58}.card.selected{border-color:#ff453a!important;box-shadow:0 0 0 2px rgba(255,69,58,.45)}.select-check{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:99px;background:rgba(20,20,24,.85);border:2px solid #8e8e93;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;z-index:6}.card.selected .select-check{background:#ff453a;border-color:#ff453a}.pill-row{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;z-index:4}.read-pill{background:#30d158;color:#000;font-weight:800;font-size:10px;padding:3px 7px;border-radius:99px}.owned-pill{background:#0a84ff;color:#fff;font-weight:800;font-size:10px;padding:3px 7px;border-radius:99px}.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#26262c}.ph{width:100%;aspect-ratio:2/3;background:#26262c;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-size:13px;color:#8e8e93}.info{padding:10px;font-size:13px;flex:1;display:flex;flex-direction:column;justify-content:space-between}.meta{color:#98989d;font-size:12px;margin-top:4px;line-height:1.4}.stars{color:#ffd60a;font-size:16px;margin-top:6px;letter-spacing:3px}.stars span{opacity:.3;padding:2px 0}.stars span.on{opacity:1}.err{background:#450a0a;color:#fca5a5;padding:12px;border-radius:8px;margin-bottom:14px;display:none}.del-btn{background:transparent;border:none;color:#ff453a;font-size:14px;padding:2px 6px;cursor:pointer}@media(max-width:768px){body{flex-direction:column}.mobile-header{display:flex}.sidebar{position:fixed;top:0;bottom:0;left:-280px;width:270px;z-index:150;transition:left .25s ease;padding-top:calc(18px + env(safe-area-inset-top));height:100%}.sidebar.open{left:0}.sidebar-backdrop.open{display:block}.main{padding:14px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.bar{position:static}input,select{font-size:16px}}</style></head><body><div class="mobile-header"><button class="menu-btn" onclick="toggleSidebar(true)">☰ Menu</button><strong style="font-size:15px">Book Hub</strong><button class="menu-btn" style="background:#bf5af2;border-color:#bf5af2;font-size:13px" onclick="pickRandom()">🎲 Pick</button></div>
+<div class="sidebar-backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
+<div class="overlay" id="loginOverlay"><div class="modal-box" style="text-align:center"><h1>Book Library Sync</h1><p>Sign in with your account to sync the books you own and have read across all devices.</p><input type="email" id="emailInput" placeholder="Email address..."><input type="password" id="passInput" placeholder="Password (min 6 characters)..." onkeydown="if(event.key==='Enter') handleAuth('login')"><label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#aeaeb2;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="rememberMeChk" checked style="width:16px;height:16px;margin:0;flex:none;accent-color:#ff9f0a"> Keep me signed in on this device</label><div class="auth-msg" id="authMsg"></div><div style="display:flex;gap:10px"><button type="button" style="flex:1;padding:12px" onclick="handleAuth('login')">Sign In</button><button type="button" class="sec" style="flex:1;padding:12px" onclick="handleAuth('signup')">Create Account</button></div></div></div>
+<div class="overlay" id="pasteOverlay" style="display:none" onclick="if(event.target===this) closePaste()"><div class="modal-box"><h2>Paste Multiple Books</h2><p>Enter one book per line (or series ranges like "Hunger Games 1-5").</p><textarea id="customListText" placeholder="Hunger Games 1-5&#10;Project Hail Mary&#10;Dune by Frank Herbert"></textarea><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closePaste()">Cancel</button><button type="button" style="flex:1" onclick="submitPastedBooks()">+ Add All Books</button></div></div></div>
+<div class="overlay" id="linkOverlay" style="display:none" onclick="if(event.target===this) closeLinkModal()"><div class="modal-box"><h2 id="linkModalTitle">Add Quick Link</h2><p>Automatically fetches the site's icon, or enter a custom image URL.</p><input id="linkLabelInput" placeholder="Name..."><input id="linkUrlInput" placeholder="URL (e.g., https://example.com)..."><input id="linkIconInput" placeholder="Custom Icon URL (optional)"><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closeLinkModal()">Cancel</button><button type="button" style="flex:1" onclick="saveQuickLinkModal()">Save Link</button></div></div></div>
+<div class="sidebar" id="sidebar"><div class="user-card"><div style="font-size:11px;color:#8e8e93">Cloud Account</div><div class="user-email" id="displayEmail"></div><span class="sync-badge" id="syncStatus">☁️ Synced</span><button type="button" class="sec" style="width:100%;padding:7px;font-size:12px" onclick="signOut()">Sign Out</button></div><div style="flex:1"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Quick Links</h3><button type="button" class="sec" style="padding:3px 8px;font-size:11px" onclick="openLinkModal(-1)">+ Add Link</button></div><div id="quickLinksList" style="display:flex;flex-direction:column;gap:5px"></div></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #26262a;padding-top:12px"><button type="button" class="sec" onclick="refreshFromCloud()">↻ Sync Now</button><button type="button" class="sec" onclick="forceReloadCovers()">🖼 Reload All Covers</button><button type="button" class="sec" onclick="exportBackup()">Export Backup (.json)</button><button type="button" class="sec" onclick="document.getElementById('backupFile').click()">Import Backup</button><input type="file" id="backupFile" accept=".json" style="display:none" onchange="importBackup(this.files[0])"></div></div>
+<div class="main"><div class="err" id="err"></div><div class="add-row"><input id="quickBookInput" placeholder="Type or speak a book (e.g., Sunrise on the Reaping or Hunger Games 1-5)..." style="margin:0;flex:1;min-width:200px" onkeydown="if(event.key==='Enter') quickAddBooks()"><button type="button" id="micBtn" class="sec" style="padding:10px 14px;font-size:16px" title="Speak book title" onclick="startVoiceBookInput()">🎤</button><button type="button" style="padding:10px 16px;white-space:nowrap" onclick="quickAddBooks()">+ Add Book</button><button type="button" class="sec" style="padding:10px 12px;white-space:nowrap" onclick="openPaste()">📋 Multi-Line</button></div><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:20px">My Book Library</h2><button type="button" class="sec" id="selectModeBtn" style="padding:6px 12px;font-size:12px" onclick="toggleSelectMode()">☑ Select</button><button type="button" class="sec" style="padding:6px 12px;font-size:12px" onclick="removeDuplicates()">🧹 Remove Duplicates</button><button type="button" id="deleteSelectedBtn" style="display:none;padding:6px 12px;font-size:12px;background:#ff453a;border-color:#ff453a;color:#fff" onclick="deleteSelectedBooks()">🗑 Delete Selected (0)</button></div><span id="cnt" style="color:#98989d;font-size:13px"></span></div><div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div><div class="bar"><input id="q" placeholder="Search title, author, year..." oninput="render()"><select id="ownedFilter" onchange="render()"><option value="all">Owned & Unowned</option><option value="owned">Owned Only</option><option value="unowned">Not Owned (Wishlist)</option></select><select id="readFilter" onchange="render()"><option value="all">Read & Unread</option><option value="unread">To Read (Unread)</option><option value="read">Read</option></select><select id="s" onchange="render()"><option value="pos">Sort: Added Order</option><option value="author">Sort: Author (A to Z)</option><option value="title">Sort: Title (A to Z)</option><option value="year_asc">Sort: Year (Oldest)</option><option value="year_desc">Sort: Year (Newest)</option><option value="my_rating">Sort: My Star Rating</option></select><button type="button" class="rand" onclick="pickRandom()">Random Unread</button></div><div class="grid" id="g"></div></div><script>const SB_URL = "https://fthulyrpnpvpbilhkpbr.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0aHVseXJwbnB2cGJpbGhrcGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODUxMDIsImV4cCI6MjExMzU2MTEwMn0.pJkZ7gd4coU4HUE36lU2z_gBgD82lF5mbDZ-uDI703o";
+const CDN_SB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+const OL_SEARCH = "https://openlibrary.org/search.json";
+const OL_COVER = "https://covers.openlibrary.org/b/id/";
+
+let sb = null, currentUser = null, saveTimer = null, selectMode = false, editingLinkIdx = -1;
+let userData = { books: [], read: {}, owned: {}, stars: {}, quickLinks: [] };
+let selectedIds = new Set();
+
+const KNOWN_SERIES = {
+  "hunger games": ["The Hunger Games", "Catching Fire", "Mockingjay", "The Ballad of Songbirds and Snakes", "Sunrise on the Reaping"],
+  "the hunger games": ["The Hunger Games", "Catching Fire", "Mockingjay", "The Ballad of Songbirds and Snakes", "Sunrise on the Reaping"],
+  "harry potter": ["Harry Potter and the Philosopher's Stone", "Harry Potter and the Chamber of Secrets", "Harry Potter and the Prisoner of Azkaban", "Harry Potter and the Goblet of Fire", "Harry Potter and the Order of the Phoenix", "Harry Potter and the Half-Blood Prince", "Harry Potter and the Deathly Hallows"],
+  "percy jackson": ["The Lightning Thief", "The Sea of Monsters", "The Titan's Curse", "The Battle of the Labyrinth", "The Last Olympian"]
+};
+
+function setBookFavicon() {
+  const c = document.createElement("canvas"); c.width = 180; c.height = 180;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#16161c"; ctx.beginPath(); ctx.roundRect(0, 0, 180, 180, 40); ctx.fill();
+  ctx.strokeStyle = "#ff9f0a"; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(10, 10, 160, 160, 32); ctx.stroke();
+  ctx.strokeStyle = "#ff9f0a"; ctx.lineWidth = 10; ctx.lineJoin = "round";
+  ctx.strokeRect(52, 44, 76, 92); ctx.beginPath(); ctx.moveTo(68, 44); ctx.lineTo(68, 136); ctx.stroke();
+  const url = c.toDataURL("image/png");
+  document.getElementById("appFavicon").href = url;
+  document.getElementById("appleTouchIcon").href = url;
+}
+
+function getStorageChoice() {
+  const remember = localStorage.getItem("book_hub_remember") !== "0";
+  return remember ? window.localStorage : window.sessionStorage;
+}
+
+function ensureSupabase(forceRecreate = false) {
+  if (sb && !forceRecreate) return Promise.resolve(sb);
+  const opts = { auth: { storage: getStorageChoice(), persistSession: true, autoRefreshToken: true } };
+  if (window.supabase) { sb = window.supabase.createClient(SB_URL, SB_KEY, opts); return Promise.resolve(sb); }
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script"); s.src = CDN_SB;
+    s.onload = () => { sb = window.supabase.createClient(SB_URL, SB_KEY, opts); resolve(sb); };
+    s.onerror = () => reject(new Error("Could not load Supabase"));
+    document.head.appendChild(s);
+  });
+}
+
+function toggleSidebar(open) { document.getElementById("sidebar").classList.toggle("open", open); document.getElementById("backdrop").classList.toggle("open", open); }
+function showError(msg) { const el = document.getElementById("err"); el.textContent = msg; el.style.display = "block"; }
+function setSyncText(txt, color = "#30d158") { const el = document.getElementById("syncStatus"); el.textContent = txt; el.style.color = color; }
+
+async function handleAuth(mode) {
+  const msg = document.getElementById("authMsg");
+  const email = document.getElementById("emailInput").value.trim();
+  const password = document.getElementById("passInput").value;
+  const remember = document.getElementById("rememberMeChk").checked;
+  localStorage.setItem("book_hub_remember", remember ? "1" : "0");
+  msg.style.color = "#ff453a";
+  if (!email || password.length < 6) { msg.textContent = "Enter a valid email and password (min 6 characters)."; return; }
+  msg.style.color = "#98989d"; msg.textContent = mode === "signup" ? "Creating account..." : "Signing in...";
+  try {
+    const client = await ensureSupabase(true);
+    const { data, error } = mode === "signup" ? await client.auth.signUp({ email, password }) : await client.auth.signInWithPassword({ email, password });
+    if (error) { msg.style.color = "#ff453a"; msg.textContent = error.message; return; }
+    if (data && data.user) { msg.textContent = ""; await onUserLoggedIn(data.user); }
+  } catch (e) { msg.style.color = "#ff453a"; msg.textContent = "Error: " + e.message; }
+}
+
+async function onUserLoggedIn(user) {
+  currentUser = user;
+  document.getElementById("loginOverlay").style.display = "none";
+  document.getElementById("displayEmail").textContent = user.email;
+  await refreshFromCloud();
+}
+
+function normalizeData(raw) {
+  if (!raw) return { books: [], read: {}, owned: {}, stars: {}, quickLinks: [] };
+  if (Array.isArray(raw.books)) return { books: raw.books, read: raw.read || {}, owned: raw.owned || {}, stars: raw.stars || {}, quickLinks: raw.quickLinks || [] };
+  if (raw.lists) {
+    const k = Object.keys(raw.lists)[0];
+    if (k && raw.lists[k]) {
+      const s = raw.lists[k];
+      return { books: s.books || s.movies || [], read: s.read || s.watched || {}, owned: s.owned || {}, stars: s.stars || {}, quickLinks: raw.quickLinks || [] };
+    }
+  }
+  return { books: [], read: {}, owned: {}, stars: {}, quickLinks: [] };
+}
+
+async function refreshFromCloud() {
+  if (!currentUser) return;
+  const client = await ensureSupabase();
+  setSyncText("☁️ Loading books...", "#ffd60a");
+  const { data, error } = await client.from("user_books").select("data").eq("user_id", currentUser.id).maybeSingle();
+  if (error) { setSyncText("⚠️ Sync error", "#ff453a"); showError("Cloud sync error: " + error.message); return; }
+  if (data && data.data) userData = normalizeData(data.data);
+  else { userData = { books: [], read: {}, owned: {}, stars: {}, quickLinks: [] }; await pushToCloud(); }
+  setSyncText("☁️ Synced across devices");
+  renderQuickLinks(); render(); repairMissingCovers();
+}
+
+function saveProfile() { if (!currentUser) return; setSyncText("☁️ Saving...", "#ffd60a"); clearTimeout(saveTimer); saveTimer = setTimeout(pushToCloud, 400); }
+async function pushToCloud() {
+  if (!currentUser) return;
+  const client = await ensureSupabase();
+  const { error } = await client.from("user_books").upsert({ user_id: currentUser.id, data: userData });
+  if (error) { setSyncText("⚠️ Save failed", "#ff453a"); showError("Could not save: " + error.message); }
+  else setSyncText("☁️ Synced across devices");
+}
+async function signOut() { if (sb) await sb.auth.signOut(); currentUser = null; userData = { books: [], read: {}, owned: {}, stars: {}, quickLinks: [] }; toggleSidebar(false); document.getElementById("loginOverlay").style.display = "flex"; }
+
+function expandBookRange(line) {
+  const m = line.match(/^(.*?)\s+(\d+)\s*[-–to]+\s*(\d+)$/i);
+  if (!m) return [line];
+  const base = m[1].trim(), start = parseInt(m[2], 10), end = parseInt(m[3], 10);
+  if (isNaN(start) || isNaN(end) || end < start || (end - start) > 25) return [line];
+  const known = KNOWN_SERIES[base.toLowerCase()];
+  const out = [];
+  for (let n = start; n <= end; n++) out.push(known && known[n - 1] ? known[n - 1] : `${base} Book ${n}`);
+  return out;
+}
+
+function parseBooksFromText(rawText) {
+  const books = [];
+  rawText.split(/\r?\n/).forEach(rawLine => {
+    let clean = rawLine.replace(/^[\s•\-\*\u2022\u25E6\u25AA\[\]xX✓✔]+/, "").replace(/^\d+[\.\)\-:]\s*/, "").trim();
+    if (!clean || clean.length < 2) return;
+    expandBookRange(clean).forEach((item, idx) => {
+      let title = item, author = "", year = "";
+      const ym = item.match(/^(.*?)\s*\((\d{4})\)$/);
+      if (ym) { title = ym[1].trim(); year = ym[2]; }
+      if (title.includes(" - ")) { const p = title.split(" - "); title = p[0].trim(); author = p.slice(1).join(" - ").trim(); }
+      else if (/\s+by\s+/i.test(title)) { const p = title.split(/\s+by\s+/i); title = p[0].trim(); author = p.slice(1).join(" by ").trim(); }
+      books.push({ id: "b_" + Date.now() + "_" + books.length + "_" + idx + "_" + Math.floor(Math.random() * 10000), title, author, year, coverId: "" });
+    });
+  });
+  return books;
+}
+
+async function quickAddBooks() {
+  const inp = document.getElementById("quickBookInput");
+  const raw = inp.value.trim();
+  if (!raw) return;
+  inp.value = "";
+  await addBooksFromRawText(raw);
+}
+
+function openPaste() { document.getElementById("customListText").value = ""; document.getElementById("pasteOverlay").style.display = "flex"; }
+function closePaste() { document.getElementById("pasteOverlay").style.display = "none"; }
+async function submitPastedBooks() {
+  const raw = document.getElementById("customListText").value.trim();
+  if (!raw) return alert("Enter at least one book.");
+  closePaste();
+  await addBooksFromRawText(raw);
+}
+
+async function addBooksFromRawText(rawText) {
+  const parsed = parseBooksFromText(rawText);
+  if (!parsed.length) return;
+  const existing = new Set(userData.books.map(b => b.title.trim().toLowerCase()));
+  const unique = parsed.filter(b => !existing.has(b.title.trim().toLowerCase()));
+  if (!unique.length) return alert("Those books are already in your library!");
+  userData.books.push(...unique);
+  render();
+  for (let i = 0; i < unique.length; i += 6) {
+    await Promise.all(unique.slice(i, i + 6).map(b => fetchBookMeta(b)));
+    document.getElementById("cnt").textContent = `Fetching covers: ${Math.min(i + 6, unique.length)}/${unique.length}...`;
+    render();
+  }
+  saveProfile();
+  render();
+}
+
+function startVoiceBookInput() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return alert("Voice input is not supported in this browser—try Safari or Chrome, or tap the microphone on your iPhone keyboard.");
+  const btn = document.getElementById("micBtn"), inp = document.getElementById("quickBookInput");
+  const rec = new SpeechRec();
+  rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
+  btn.textContent = "🔴"; btn.style.borderColor = "#ff453a";
+  rec.onresult = e => { inp.value = e.results[0][0].transcript; inp.focus(); };
+  rec.onerror = e => { alert("Microphone error: " + e.error); };
+  rec.onend = () => { btn.textContent = "🎤"; btn.style.borderColor = "#3a3a42"; };
+  rec.start();
+}
+
+async function fetchBookMeta(b) {
+  try {
+    const q = encodeURIComponent(b.title + (b.author ? " " + b.author : ""));
+    const res = await fetch(`${OL_SEARCH}?q=${q}&limit=5`);
+    const data = await res.json();
+    const docs = data.docs || [];
+    const hit = docs.find(d => d.cover_i) || docs[0];
+    if (hit) {
+      if (hit.cover_i) b.coverId = String(hit.cover_i);
+      if (!b.author && hit.author_name && hit.author_name[0]) b.author = hit.author_name[0];
+      if (!b.year && hit.first_publish_year) b.year = String(hit.first_publish_year);
+    }
+  } catch (e) {}
+}
+
+async function repairMissingCovers() {
+  const missing = userData.books.filter(b => !b.coverId);
+  if (!missing.length) return;
+  for (let i = 0; i < missing.length; i += 6) {
+    await Promise.all(missing.slice(i, i + 6).map(b => fetchBookMeta(b)));
+    document.getElementById("cnt").textContent = `Fetching covers: ${Math.min(i + 6, missing.length)}/${missing.length}...`;
+    render();
+  }
+  saveProfile(); render();
+}
+
+async function forceReloadCovers() { toggleSidebar(false); userData.books.forEach(b => { b.coverId = ""; }); await repairMissingCovers(); }
+
+function toggleFlag(mapName, id, e) {
+  if (e) e.stopPropagation();
+  if (!userData[mapName]) userData[mapName] = {};
+  if (userData[mapName][id]) delete userData[mapName][id]; else userData[mapName][id] = true;
+  saveProfile(); render();
+}
+
+function setStars(id, count, e) {
+  e.stopPropagation();
+  if (!userData.stars) userData.stars = {};
+  userData.stars[id] = userData.stars[id] === count ? 0 : count;
+  saveProfile(); render();
+}
+
+function toggleSelectMode() { selectMode = !selectMode; selectedIds.clear(); updateSelectUI(); render(); }
+function updateSelectUI() {
+  const sBtn = document.getElementById("selectModeBtn"), dBtn = document.getElementById("deleteSelectedBtn");
+  sBtn.textContent = selectMode ? "Cancel Select" : "☑ Select"; sBtn.style.background = selectMode ? "#3a3a42" : "#26262c";
+  if (selectMode) { dBtn.style.display = "inline-block"; dBtn.textContent = `🗑 Delete Selected (${selectedIds.size})`; } else dBtn.style.display = "none";
+}
+function toggleSelectItem(id) { if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id); updateSelectUI(); render(); }
+function deleteSelectedBooks() {
+  if (!selectedIds.size) return alert("Tap one or more books first.");
+  if (!confirm(`Delete ${selectedIds.size} selected books?`)) return;
+  userData.books = userData.books.filter(b => !selectedIds.has(b.id));
+  selectedIds.forEach(id => { delete userData.read[id]; delete userData.owned[id]; delete userData.stars[id]; });
+  selectMode = false; selectedIds.clear(); updateSelectUI(); saveProfile(); render();
+}
+
+function removeDuplicates() {
+  const seen = new Map(), unique = []; let dups = 0;
+  userData.books.forEach(b => {
+    const key = b.title.trim().toLowerCase();
+    const keeper = seen.get(key);
+    if (keeper) {
+      dups++;
+      if (userData.read[b.id]) { userData.read[keeper.id] = true; delete userData.read[b.id]; }
+      if (userData.owned[b.id]) { userData.owned[keeper.id] = true; delete userData.owned[b.id]; }
+      if (userData.stars[b.id]) { userData.stars[keeper.id] = Math.max(userData.stars[keeper.id] || 0, userData.stars[b.id]); delete userData.stars[b.id]; }
+      if (!keeper.coverId && b.coverId) keeper.coverId = b.coverId;
+    } else { unique.push(b); seen.set(key, b); }
+  });
+  if (!dups) return alert("No duplicate books found!");
+  if (!confirm(`Remove ${dups} duplicate books?`)) return;
+  userData.books = unique; saveProfile(); render();
+}
+
+function pickRandom() {
+  const pool = userData.books.filter(b => !userData.read[b.id]);
+  if (!pool.length) return alert("You've read every book in your library!");
+  document.getElementById("q").value = pool[Math.floor(Math.random() * pool.length)].title; render();
+}
+
+function getAutoFavicon(url) { try { return ["https:/", "google.com", "s2", "favicons?domain=" + encodeURIComponent(new URL(url).hostname) + "&sz=64"].join("/"); } catch { return ""; } }
+function openLinkModal(idx = -1) {
+  editingLinkIdx = idx;
+  const existing = idx >= 0 ? (userData.quickLinks || [])[idx] : null;
+  document.getElementById("linkModalTitle").textContent = existing ? "Edit Quick Link" : "Add Quick Link";
+  document.getElementById("linkLabelInput").value = existing ? existing.label : "";
+  document.getElementById("linkUrlInput").value = existing ? existing.url : "";
+  document.getElementById("linkIconInput").value = existing ? (existing.customIcon || "") : "";
+  document.getElementById("linkOverlay").style.display = "flex";
+}
+function closeLinkModal() { document.getElementById("linkOverlay").style.display = "none"; editingLinkIdx = -1; }
+function saveQuickLinkModal() {
+  const label = document.getElementById("linkLabelInput").value.trim(), customIcon = document.getElementById("linkIconInput").value.trim();
+  let url = document.getElementById("linkUrlInput").value.trim();
+  if (!label || !url) return alert("Enter a name and URL.");
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  if (!userData.quickLinks) userData.quickLinks = [];
+  const entry = { label, url, customIcon };
+  if (editingLinkIdx >= 0) userData.quickLinks[editingLinkIdx] = entry; else userData.quickLinks.push(entry);
+  closeLinkModal(); saveProfile(); renderQuickLinks();
+}
+function renderQuickLinks() {
+  const box = document.getElementById("quickLinksList"); if (!box) return; box.innerHTML = "";
+  const links = userData.quickLinks || [];
+  if (!links.length) { box.innerHTML = "<div style='color:#8e8e93;font-size:11px'>No saved links yet.</div>"; return; }
+  links.forEach((item, idx) => {
+    const row = document.createElement("div"); row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1c1c21;padding:6px 8px;border-radius:6px;font-size:12px";
+    const a = document.createElement("a"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.cssText = "display:flex;align-items:center;gap:7px;color:#64d2ff;text-decoration:none;overflow:hidden;flex:1;min-width:0";
+    const ico = document.createElement("img"); ico.src = (item.customIcon || "").trim() || getAutoFavicon(item.url); ico.style.cssText = "width:16px;height:16px;border-radius:4px;object-fit:contain;flex-shrink:0;background:#2c2c32"; ico.onerror = () => { ico.style.display = "none"; };
+    const span = document.createElement("span"); span.textContent = item.label; span.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    a.appendChild(ico); a.appendChild(span);
+    const actions = document.createElement("div"); actions.style.cssText = "display:flex;align-items:center;flex-shrink:0";
+    const edit = document.createElement("button"); edit.className = "del-btn"; edit.style.cssText = "color:#8e8e93;font-size:12px;padding:2px 5px"; edit.textContent = "✎"; edit.onclick = () => openLinkModal(idx);
+    const del = document.createElement("button"); del.className = "del-btn"; del.style.cssText = "font-size:12px;padding:2px 5px"; del.textContent = "✕"; del.onclick = () => { userData.quickLinks.splice(idx, 1); saveProfile(); renderQuickLinks(); };
+    actions.appendChild(edit); actions.appendChild(del); row.appendChild(a); row.appendChild(actions); box.appendChild(row);
+  });
+}
+
+function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ data: userData })], { type: "application/json" })); a.download = "book_library_backup.json"; a.click(); }
+async function importBackup(file) {
+  if (!file) return;
+  try { const parsed = JSON.parse(await file.text()); if (parsed.data) { userData = normalizeData(parsed.data); await pushToCloud(); renderQuickLinks(); render(); alert("Backup synced!"); } }
+  catch { alert("Invalid backup file."); }
+}
+
+function render() {
+  const total = userData.books.length, rTotal = Object.keys(userData.read).length, oTotal = Object.keys(userData.owned).length;
+  const pct = total ? Math.round((rTotal / total) * 100) : 0;
+  document.getElementById("progFill").style.width = pct + "%";
+
+  const q = document.getElementById("q").value.toLowerCase(), of = document.getElementById("ownedFilter").value, rf = document.getElementById("readFilter").value, s = document.getElementById("s").value;
+  let list = userData.books.filter(b => {
+    const isR = !!userData.read[b.id], isO = !!userData.owned[b.id];
+    if (of === "owned" && !isO) return false;
+    if (of === "unowned" && isO) return false;
+    if (rf === "read" && !isR) return false;
+    if (rf === "unread" && isR) return false;
+    return !q || (b.title + " " + b.author + " " + b.year).toLowerCase().includes(q);
+  });
+
+  if (s === "author") list.sort((a, b) => (a.author || "zzz").localeCompare(b.author || "zzz") || a.title.localeCompare(b.title));
+  else if (s === "title") list.sort((a, b) => a.title.localeCompare(b.title));
+  else if (s === "year_asc") list.sort((a, b) => (a.year || "9999").localeCompare(b.year || "9999"));
+  else if (s === "year_desc") list.sort((a, b) => (b.year || "0000").localeCompare(a.year || "0000"));
+  else if (s === "my_rating") list.sort((a, b) => (userData.stars[b.id] || 0) - (userData.stars[a.id] || 0));
+
+  const g = document.getElementById("g"); g.innerHTML = "";
+  list.forEach(b => {
+    const isR = !!userData.read[b.id], isO = !!userData.owned[b.id], isSel = selectMode && selectedIds.has(b.id), myStars = userData.stars[b.id] || 0;
+    const card = document.createElement("div");
+    card.className = "card" + (isR ? " read" : "") + (isSel ? " selected" : "");
+    card.onclick = () => selectMode ? toggleSelectItem(b.id) : toggleFlag("read", b.id);
+
+    if (selectMode) { const chk = document.createElement("div"); chk.className = "select-check"; chk.textContent = isSel ? "✓" : ""; card.appendChild(chk); }
+
+    const pills = document.createElement("div"); pills.className = "pill-row";
+    if (isR) { const rp = document.createElement("div"); rp.className = "read-pill"; rp.textContent = "✓ READ"; pills.appendChild(rp); }
+    if (isO) { const op = document.createElement("div"); op.className = "owned-pill"; op.textContent = "OWNED"; pills.appendChild(op); }
+    card.appendChild(pills);
+
+    if (b.coverId) { const img = document.createElement("img"); img.loading = "lazy"; img.src = OL_COVER + b.coverId + "-M.jpg"; card.appendChild(img); }
+    else { const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = b.title; card.appendChild(ph); }
+
+    const info = document.createElement("div"); info.className = "info";
+    const top = document.createElement("div");
+    const tEl = document.createElement("b"); tEl.textContent = b.title;
+    const meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = [b.author, b.year].filter(Boolean).join(" • ");
+    top.appendChild(tEl); top.appendChild(meta); info.appendChild(top);
+
+    const bottom = document.createElement("div");
+    const starBar = document.createElement("div"); starBar.className = "stars";
+    for (let st = 1; st <= 5; st++) { const sEl = document.createElement("span"); sEl.textContent = "★"; if (st <= myStars) sEl.className = "on"; sEl.onclick = e => setStars(b.id, st, e); starBar.appendChild(sEl); }
+    bottom.appendChild(starBar);
+
+    const row = document.createElement("div"); row.style.cssText = "display:flex;gap:6px;margin-top:8px";
+    const ownBtn = document.createElement("button"); ownBtn.type = "button"; ownBtn.className = "sec";
+    ownBtn.style.cssText = `flex:1;padding:6px 4px;font-size:11px;border-color:${isO ? "#0a84ff" : "#3a3a42"};background:${isO ? "#122b49" : "#222228"};color:${isO ? "#64d2ff" : "#aeaeb2"}`;
+    ownBtn.textContent = isO ? "📚 Owned" : "+ Own";
+    ownBtn.onclick = e => toggleFlag("owned", b.id, e);
+
+    const readBtn = document.createElement("button"); readBtn.type = "button"; readBtn.className = "sec";
+    readBtn.style.cssText = `flex:1;padding:6px 4px;font-size:11px;border-color:${isR ? "#30d158" : "#3a3a42"};background:${isR ? "#14331d" : "#222228"};color:${isR ? "#30d158" : "#aeaeb2"}`;
+    readBtn.textContent = isR ? "✓ Read" : "Mark Read";
+    readBtn.onclick = e => toggleFlag("read", b.id, e);
+
+    row.appendChild(ownBtn); row.appendChild(readBtn);
+    bottom.appendChild(row);
+    info.appendChild(bottom); card.appendChild(info); g.appendChild(card);
+  });
+
+  document.getElementById("cnt").textContent = `Showing ${list.length} • ${oTotal} owned • ${rTotal}/${total} read (${pct}%)`;
+}
+
+setBookFavicon();
+document.getElementById("rememberMeChk").checked = localStorage.getItem("book_hub_remember") !== "0";
+ensureSupabase().then(client => { if (client) client.auth.getSession().then(({ data: { session } }) => { if (session && session.user) onUserLoggedIn(session.user); }); });
+</script></body></html>
