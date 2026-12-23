@@ -907,7 +907,7 @@ function stripRTF(rtf) {
 
 async function extractPDFText(arrayBuffer) {
   if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com".replace("pdf.min.js", "pdf.worker.min.js");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com";
   }
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = "";
