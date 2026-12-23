@@ -172,7 +172,7 @@
 
   <div id="workspace" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button><button class="sec" id="selectModeBtn" style="padding:6px 12px;font-size:12px" onclick="toggleSelectMode()">☑ Select</button><button id="deleteSelectedBtn" style="display:none;padding:6px 12px;font-size:12px;background:#ff453a;border-color:#ff453a" onclick="deleteSelectedMovies()">🗑 Delete Selected (0)</button></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button><button class="sec" id="selectModeBtn" style="padding:6px 12px;font-size:12px" onclick="toggleSelectMode()">☑ Select</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="removeDuplicatesFromActive()">🧹 Remove Duplicates</button><button id="deleteSelectedBtn" style="display:none;padding:6px 12px;font-size:12px;background:#ff453a;border-color:#ff453a" onclick="deleteSelectedMovies()">🗑 Delete Selected (0)</button></div>
       <span id="cnt" style="color:#98989d;font-size:13px"></span>
     </div>
     <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
@@ -785,6 +785,62 @@ function toggleSelectItem(id) {
   if (selectedIds.has(id)) selectedIds.delete(id);
   else selectedIds.add(id);
   updateSelectUI();
+  render();
+}
+
+
+function removeDuplicatesFromActive() {
+  const lst = userData.lists[userData.activeListId];
+  if (!lst) return;
+
+  const seenImdb = new Map();
+  const seenTitleYear = new Map();
+  const uniqueMovies = [];
+  let dupCount = 0;
+
+  lst.movies.forEach(m => {
+    const imdbKey = (m.id && m.id.startsWith("tt")) ? m.id.toLowerCase() : "";
+    const tyKey = (m.title.trim().toLowerCase() + "|" + (m.year || "").trim());
+
+    const keeper = (imdbKey && seenImdb.get(imdbKey)) || seenTitleYear.get(tyKey);
+    if (keeper) {
+      dupCount++;
+      // Transfer watched status or higher star rating to the kept entry so progress is never lost
+      if (lst.watched && lst.watched[m.id]) {
+        lst.watched[keeper.id] = true;
+        delete lst.watched[m.id];
+      }
+      if (lst.stars && lst.stars[m.id]) {
+        lst.stars[keeper.id] = Math.max(lst.stars[keeper.id] || 0, lst.stars[m.id]);
+        delete lst.stars[m.id];
+      }
+      if (!keeper.p && m.p) keeper.p = m.p;
+    } else {
+      uniqueMovies.push(m);
+      if (imdbKey) seenImdb.set(imdbKey, m);
+      seenTitleYear.set(tyKey, m);
+    }
+  });
+
+  if (!dupCount) {
+    alert(`No duplicate movies or TV shows found in "${lst.name}"!`);
+    return;
+  }
+
+  if (!confirm(`Found ${dupCount} duplicate ${dupCount === 1 ? "entry" : "entries"} in "${lst.name}". Remove ${dupCount === 1 ? "it" : "them"} now?`)) {
+    return;
+  }
+
+  uniqueMovies.forEach((m, idx) => { m.pos = idx + 1; });
+  lst.movies = uniqueMovies;
+
+  const counts = {};
+  lst.movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
+  lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
+
+  saveProfile();
+  renderSidebar();
+  populateGenres();
   render();
 }
 
