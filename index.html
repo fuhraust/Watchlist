@@ -145,6 +145,14 @@
   <h3>My Saved Lists</h3>
   <div class="list-items" id="listItems"></div>
 
+  <div style="border-top:1px solid #26262a;padding-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0">Quick Links</h3>
+      <button class="sec" style="padding:3px 8px;font-size:11px" onclick="addQuickLink()">+ Add Link</button>
+    </div>
+    <div id="quickLinksList" style="display:flex;flex-direction:column;gap:5px"></div>
+  </div>
+
   <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #26262a;padding-top:12px">
     <button class="sec" onclick="refreshFromCloud()">↻ Sync Now</button>
     <button class="sec" onclick="forceReloadPosters()">🖼 Reload All Posters</button>
@@ -328,6 +336,7 @@ async function refreshFromCloud() {
 
   setSyncText("☁️ Synced across devices");
   renderSidebar();
+  renderQuickLinks();
   populateGenres();
   render();
   repairMissingPosters();
@@ -466,6 +475,7 @@ async function mergeMoviesIntoActive(newMovies) {
   lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
 
   renderSidebar();
+  renderQuickLinks();
   populateGenres();
   render();
 
@@ -476,6 +486,7 @@ async function mergeMoviesIntoActive(newMovies) {
   }
   await pushToCloud();
   renderSidebar();
+  renderQuickLinks();
   populateGenres();
   render();
 }
@@ -494,6 +505,53 @@ function submitPastedList() {
   if (!rawText) return alert("Please paste or type at least one movie or TV show.");
   closePaste();
   buildListFromPlainText(name, rawText);
+}
+
+
+function renderQuickLinks() {
+  const box = document.getElementById("quickLinksList");
+  if (!box) return;
+  box.innerHTML = "";
+  const links = userData.quickLinks || [];
+  if (!links.length) {
+    box.innerHTML = '<div style="color:#8e8e93;font-size:11px">No saved links yet.</div>';
+    return;
+  }
+  links.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#1c1c21;padding:6px 10px;border-radius:6px;font-size:12px";
+    const a = document.createElement("a");
+    a.href = item.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = item.label;
+    a.style.cssText = "color:#64d2ff;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1";
+    const del = document.createElement("button");
+    del.className = "del-btn";
+    del.style.fontSize = "12px";
+    del.textContent = "✕";
+    del.onclick = () => {
+      userData.quickLinks.splice(idx, 1);
+      saveProfile();
+      renderQuickLinks();
+    };
+    row.appendChild(a);
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+
+function addQuickLink() {
+  const label = prompt("Link name:");
+  if (!label || !label.trim()) return;
+  let url = prompt("Paste URL (e.g., https://example.com):");
+  if (!url || !url.trim()) return;
+  url = url.trim();
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  if (!userData.quickLinks) userData.quickLinks = [];
+  userData.quickLinks.push({ label: label.trim(), url });
+  saveProfile();
+  renderQuickLinks();
 }
 
 function renderSidebar() {
@@ -726,6 +784,7 @@ async function finalizeNewList(baseName, movies) {
   userData.lists[listId] = { name: baseName, movies, watched: {}, stars: {} };
   userData.activeListId = listId;
   renderSidebar();
+  renderQuickLinks();
   populateGenres();
   render();
 
@@ -839,6 +898,7 @@ function removeDuplicatesFromActive() {
 
   saveProfile();
   renderSidebar();
+  renderQuickLinks();
   populateGenres();
   render();
 }
@@ -865,6 +925,7 @@ function deleteSelectedMovies() {
   updateSelectUI();
   saveProfile();
   renderSidebar();
+  renderQuickLinks();
   populateGenres();
   render();
 }
