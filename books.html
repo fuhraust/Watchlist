@@ -387,11 +387,23 @@ setBookFavicon();
 document.getElementById("rememberMeChk").checked = localStorage.getItem("book_hub_remember") !== "0";
 ensureSupabase().then(client => { if (client) client.auth.getSession().then(({ data: { session } }) => { if (session && session.user) onUserLoggedIn(session.user); }); });
 
-let activeShelf = "all";
+let activeShelf = "";
+let dragBookId = null;
 
 function ensureShelves() {
-  if (!Array.isArray(userData.shelves)) userData.shelves = ["Top Bookshelf", "Nightstand"];
+  if (!Array.isArray(userData.shelves) || !userData.shelves.length) {
+    userData.shelves = ["Top Bookshelf", "Nightstand"];
+  }
   if (!userData.bookShelf) userData.bookShelf = {};
+  if (!activeShelf || !userData.shelves.includes(activeShelf)) {
+    activeShelf = userData.shelves[0];
+  }
+  // Assign any unassigned legacy books to the first shelf so nothing is hidden
+  userData.books.forEach(b => {
+    if (!userData.bookShelf[b.id] || !userData.shelves.includes(userData.bookShelf[b.id])) {
+      userData.bookShelf[b.id] = userData.shelves[0];
+    }
+  });
 }
 
 function addBedroomShelf() {
@@ -401,9 +413,9 @@ function addBedroomShelf() {
   const clean = name.trim();
   if (!userData.shelves.includes(clean)) {
     userData.shelves.push(clean);
-    saveProfile();
   }
   activeShelf = clean;
+  saveProfile();
   renderShelves();
   render();
 }
@@ -411,10 +423,18 @@ function addBedroomShelf() {
 function deleteBedroomShelf(name, e) {
   e.stopPropagation();
   ensureShelves();
-  if (!confirm(`Remove shelf "${name}"? (Your books will stay in All Books)`)) return;
+  if (userData.shelves.length <= 1) return alert("You need at least one shelf.");
+  if (!confirm(`Delete "${name}" and remove its books?`)) return;
   userData.shelves = userData.shelves.filter(s => s !== name);
-  Object.keys(userData.bookShelf).forEach(bid => { if (userData.bookShelf[bid] === name) delete userData.bookShelf[bid]; });
-  if (activeShelf === name) activeShelf = "all";
+  const removedIds = new Set(userData.books.filter(b => userData.bookShelf[b.id] === name).map(b => b.id));
+  userData.books = userData.books.filter(b => !removedIds.has(b.id));
+  removedIds.forEach(id => {
+    delete userData.bookShelf[id];
+    delete userData.read[id];
+    delete userData.owned[id];
+    delete userData.stars[id];
+  });
+  if (activeShelf === name) activeShelf = userData.shelves[0];
   saveProfile();
   renderShelves();
   render();
@@ -423,10 +443,39 @@ function deleteBedroomShelf(name, e) {
 function setBookShelf(bookId, shelfName, e) {
   if (e) e.stopPropagation();
   ensureShelves();
-  if (!shelfName) delete userData.bookShelf[bookId];
-  else userData.bookShelf[bookId] = shelfName;
+  if (shelfName) userData.bookShelf[bookId] = shelfName;
   saveProfile();
   renderShelves();
+  render();
+}
+
+function moveBookInShelf(bookId, dir, e) {
+  if (e) e.stopPropagation();
+  ensureShelves();
+  const shelfIndices = [];
+  userData.books.forEach((b, idx) => {
+    if (userData.bookShelf[b.id] === activeShelf) shelfIndices.push(idx);
+  });
+  const posInShelf = shelfIndices.findIndex(idx => userData.books[idx].id === bookId);
+  const targetPos = posInShelf + dir;
+  if (posInShelf < 0 || targetPos < 0 || targetPos >= shelfIndices.length) return;
+  const idxA = shelfIndices[posInShelf];
+  const idxB = shelfIndices[targetPos];
+  const tmp = userData.books[idxA];
+  userData.books[idxA] = userData.books[idxB];
+  userData.books[idxB] = tmp;
+  saveProfile();
+  render();
+}
+
+function reorderBookByDrop(fromId, toId) {
+  if (!fromId || !toId || fromId === toId) return;
+  const fromIdx = userData.books.findIndex(b => b.id === fromId);
+  const toIdx = userData.books.findIndex(b => b.id === toId);
+  if (fromIdx < 0 || toIdx < 0) return;
+  const [moved] = userData.books.splice(fromIdx, 1);
+  userData.books.splice(toIdx, 0, moved);
+  saveProfile();
   render();
 }
 
@@ -435,12 +484,6 @@ function renderShelves() {
   const box = document.getElementById("shelfListBox");
   if (!box) return;
   box.innerHTML = "";
-
-  const allRow = document.createElement("div");
-  allRow.className = "shelf-item" + (activeShelf === "all" ? " active" : "");
-  allRow.innerHTML = `<span>📚 All Books</span><span style="color:#8e8e93;font-size:11px">${userData.books.length}</span>`;
-  allRow.onclick = () => { activeShelf = "all"; renderShelves(); render(); toggleSidebar(false); };
-  box.appendChild(allRow);
 
   userData.shelves.forEach(sh => {
     const count = userData.books.filter(b => userData.bookShelf[b.id] === sh).length;
@@ -463,6 +506,47 @@ function renderShelves() {
   });
 }
 
+// Add new books ONLY to the currently active shelf
+addBooksFromRawText = async function(rawText) {
+  ensureShelves();
+  const parsed = parseBooksFromText(rawText);
+  if (!parsed.length) return;
+  const existingInShelf = new Set(
+    userData.books
+      .filter(b => userData.bookShelf[b.id] === activeShelf)
+      .map(b => b.title.trim().toLowerCase())
+  );
+  const unique = parsed.filter(b => !existingInShelf.has(b.title.trim().toLowerCase()));
+  if (!unique.length) return alert(`Those books are already on "${activeShelf}"!`);
+  unique.forEach(b => { userData.bookShelf[b.id] = activeShelf; });
+  userData.books.push(...unique);
+  render();
+  for (let i = 0; i < unique.length; i += 6) {
+    await Promise.all(unique.slice(i, i + 6).map(b => fetchBookMeta(b)));
+    document.getElementById("cnt").textContent = `Fetching covers: ${Math.min(i + 6, unique.length)}/${unique.length}...`;
+    render();
+  }
+  saveProfile();
+  render();
+};
+
+removeDuplicates = function() {
+  ensureShelves();
+  const seen = new Set(), toRemove = new Set();
+  userData.books.forEach(b => {
+    if (userData.bookShelf[b.id] !== activeShelf) return;
+    const key = b.title.trim().toLowerCase();
+    if (seen.has(key)) toRemove.add(b.id);
+    else seen.add(key);
+  });
+  if (!toRemove.size) return alert(`No duplicate books found on "${activeShelf}"!`);
+  if (!confirm(`Remove ${toRemove.size} duplicate books from "${activeShelf}"?`)) return;
+  userData.books = userData.books.filter(b => !toRemove.has(b.id));
+  toRemove.forEach(id => { delete userData.bookShelf[id]; delete userData.read[id]; delete userData.owned[id]; delete userData.stars[id]; });
+  saveProfile();
+  render();
+};
+
 const origRefresh = refreshFromCloud;
 refreshFromCloud = async function() {
   await origRefresh();
@@ -471,25 +555,30 @@ refreshFromCloud = async function() {
   render();
 };
 
-const origRender = render;
 render = function() {
   ensureShelves();
   const titleEl = document.querySelector(".main h2");
-  if (titleEl) titleEl.textContent = activeShelf === "all" ? "My Book Library" : `📍 ${activeShelf}`;
+  if (titleEl) titleEl.textContent = `📍 ${activeShelf}`;
 
-  const total = userData.books.length, rTotal = Object.keys(userData.read).length, oTotal = Object.keys(userData.owned).length;
+  const shelfBooks = userData.books.filter(b => userData.bookShelf[b.id] === activeShelf);
+  const total = shelfBooks.length;
+  const rTotal = shelfBooks.filter(b => !!userData.read[b.id]).length;
+  const oTotal = shelfBooks.filter(b => !!userData.owned[b.id]).length;
   const pct = total ? Math.round((rTotal / total) * 100) : 0;
   document.getElementById("progFill").style.width = pct + "%";
 
-  const q = document.getElementById("q").value.toLowerCase(), of = document.getElementById("ownedFilter").value, rf = document.getElementById("readFilter").value, s = document.getElementById("s").value;
-  let list = userData.books.filter(b => {
-    if (activeShelf !== "all" && userData.bookShelf[b.id] !== activeShelf) return false;
+  const q = document.getElementById("q").value.toLowerCase();
+  const of = document.getElementById("ownedFilter").value;
+  const rf = document.getElementById("readFilter").value;
+  const s = document.getElementById("s").value;
+
+  let list = shelfBooks.filter(b => {
     const isR = !!userData.read[b.id], isO = !!userData.owned[b.id];
     if (of === "owned" && !isO) return false;
     if (of === "unowned" && isO) return false;
     if (rf === "read" && !isR) return false;
     if (rf === "unread" && isR) return false;
-    return !q || (b.title + " " + b.author + " " + b.year + " " + (userData.bookShelf[b.id] || "")).toLowerCase().includes(q);
+    return !q || (b.title + " " + b.author + " " + b.year).toLowerCase().includes(q);
   });
 
   if (s === "author") list.sort((a, b) => (a.author || "zzz").localeCompare(b.author || "zzz") || a.title.localeCompare(b.title));
@@ -498,13 +587,23 @@ render = function() {
   else if (s === "year_desc") list.sort((a, b) => (b.year || "0000").localeCompare(a.year || "0000"));
   else if (s === "my_rating") list.sort((a, b) => (userData.stars[b.id] || 0) - (userData.stars[a.id] || 0));
 
+  const canReorder = (s === "pos" && !q && of === "all" && rf === "all");
   const g = document.getElementById("g"); g.innerHTML = "";
-  list.forEach(b => {
+
+  list.forEach((b, idx) => {
     const isR = !!userData.read[b.id], isO = !!userData.owned[b.id], isSel = selectMode && selectedIds.has(b.id), myStars = userData.stars[b.id] || 0;
-    const curShelf = userData.bookShelf[b.id] || "";
     const card = document.createElement("div");
     card.className = "card" + (isR ? " read" : "") + (isSel ? " selected" : "");
     card.onclick = () => selectMode ? toggleSelectItem(b.id) : toggleFlag("read", b.id);
+
+    if (canReorder) {
+      card.draggable = true;
+      card.ondragstart = () => { dragBookId = b.id; card.style.opacity = "0.45"; };
+      card.ondragend = () => { dragBookId = null; card.style.opacity = "1"; };
+      card.ondragover = e => { e.preventDefault(); card.style.borderColor = "#ff9f0a"; };
+      card.ondragleave = () => { card.style.borderColor = isR ? "#30d158" : "transparent"; };
+      card.ondrop = e => { e.preventDefault(); reorderBookByDrop(dragBookId, b.id); };
+    }
 
     if (selectMode) { const chk = document.createElement("div"); chk.className = "select-check"; chk.textContent = isSel ? "✓" : ""; card.appendChild(chk); }
 
@@ -542,16 +641,33 @@ render = function() {
     row.appendChild(ownBtn); row.appendChild(readBtn);
     bottom.appendChild(row);
 
+    if (canReorder) {
+      const moveRow = document.createElement("div");
+      moveRow.style.cssText = "display:flex;gap:6px;margin-top:6px";
+      const leftBtn = document.createElement("button"); leftBtn.type = "button"; leftBtn.className = "sec";
+      leftBtn.style.cssText = "flex:1;padding:5px;font-size:12px";
+      leftBtn.textContent = "◀";
+      leftBtn.disabled = idx === 0;
+      leftBtn.onclick = e => moveBookInShelf(b.id, -1, e);
+
+      const rightBtn = document.createElement("button"); rightBtn.type = "button"; rightBtn.className = "sec";
+      rightBtn.style.cssText = "flex:1;padding:5px;font-size:12px";
+      rightBtn.textContent = "▶";
+      rightBtn.disabled = idx === list.length - 1;
+      rightBtn.onclick = e => moveBookInShelf(b.id, 1, e);
+
+      moveRow.appendChild(leftBtn); moveRow.appendChild(rightBtn);
+      bottom.appendChild(moveRow);
+    }
+
     const sel = document.createElement("select");
     sel.className = "shelf-select";
     sel.onclick = e => e.stopPropagation();
     sel.onchange = e => setBookShelf(b.id, e.target.value, e);
-    const optNone = document.createElement("option"); optNone.value = ""; optNone.textContent = "📍 No Shelf Assigned";
-    sel.appendChild(optNone);
     userData.shelves.forEach(sh => {
       const opt = document.createElement("option");
-      opt.value = sh; opt.textContent = "📍 " + sh;
-      if (curShelf === sh) opt.selected = true;
+      opt.value = sh; opt.textContent = "📍 Move to: " + sh;
+      if (activeShelf === sh) { opt.textContent = "📍 Shelf: " + sh; opt.selected = true; }
       sel.appendChild(opt);
     });
     bottom.appendChild(sel);
@@ -562,5 +678,4 @@ render = function() {
   renderShelves();
   document.getElementById("cnt").textContent = `Showing ${list.length} • ${oTotal} owned • ${rTotal}/${total} read (${pct}%)`;
 };
-
 </script></body></html>
