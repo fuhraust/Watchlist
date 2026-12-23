@@ -11,8 +11,8 @@
 <link id="appFavicon" rel="icon" type="image/png" href="">
 <link id="appleTouchIcon" rel="apple-touch-icon" href="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com"></script>
-<script src="https://cdnjs.cloudflare.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0b0b0e; color: #f5f5f7; margin: 0; display: flex; min-height: 100vh; padding-top: env(safe-area-inset-top); }
@@ -906,9 +906,16 @@ function stripRTF(rtf) {
 }
 
 async function extractPDFText(arrayBuffer) {
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com";
+  if (!window.pdfjsLib) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("Could not load PDF engine from CDN."));
+      document.head.appendChild(s);
+    });
   }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = "";
   for (let p = 1; p <= pdf.numPages; p++) {
@@ -916,12 +923,15 @@ async function extractPDFText(arrayBuffer) {
     const content = await page.getTextContent();
     let lastY = null;
     content.items.forEach(item => {
-      if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) fullText += "\n";
-      else if (fullText && !fullText.endsWith("\n") && !fullText.endsWith(" ")) fullText += " ";
+      if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) fullText += "
+";
+      else if (fullText && !fullText.endsWith("
+") && !fullText.endsWith(" ")) fullText += " ";
       fullText += item.str;
       lastY = item.transform[5];
     });
-    fullText += "\n";
+    fullText += "
+";
   }
   return fullText;
 }
