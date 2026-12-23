@@ -1,465 +1,79 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Watchlist Hub">
-<meta name="theme-color" content="#0b0b0e">
-<title>Movie & TV Watchlist Hub</title>
-<link id="appFavicon" rel="icon" type="image/png" href="">
-<link id="appleTouchIcon" rel="apple-touch-icon" href="">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-<style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0b0b0e; color: #f5f5f7; margin: 0; display: flex; min-height: 100vh; padding-top: env(safe-area-inset-top); }
-  .overlay { position: fixed; inset: 0; background: rgba(11,11,14,0.96); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
-  .modal-box { background: #16161a; border: 1px solid #2c2c30; border-radius: 16px; padding: 26px; max-width: 440px; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
-  .modal-box h1, .modal-box h2 { margin: 0 0 8px; }
-  .modal-box p { color: #98989d; font-size: 14px; margin: 0 0 16px; }
-  .modal-box input, .modal-box textarea { width: 100%; margin-bottom: 12px; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #323238; background: #1c1c21; color: #fff; font-family: inherit; }
-  .modal-box textarea { height: 180px; resize: vertical; }
-  .auth-msg { font-size: 13px; margin-bottom: 12px; color: #ff453a; min-height: 18px; word-break: break-word; }
-  .mobile-header { display: none; position: sticky; top: 0; background: #131316; border-bottom: 1px solid #26262a; padding: 12px 16px; z-index: 90; align-items: center; justify-content: space-between; }
-  .menu-btn { background: #1c1c21; border: 1px solid #323238; color: #fff; font-size: 18px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-  .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 140; }
-  .sidebar { width: 260px; background: #131316; border-right: 1px solid #26262a; padding: 18px; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-  .user-card { background: #1c1c21; padding: 12px; border-radius: 10px; font-size: 13px; }
-  .user-email { font-weight: 600; word-break: break-all; margin-bottom: 4px; color: #fff; }
-  .sync-badge { font-size: 11px; color: #30d158; margin-bottom: 8px; display: block; }
-  .sidebar h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #8e8e93; margin: 6px 0 4px; }
-  .list-items { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; }
-  .list-btn { display: flex; justify-content: space-between; align-items: center; background: #1c1c21; border: 1px solid transparent; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: #e5e5ea; font-size: 13px; text-align: left; }
-  .list-btn:hover { background: #25252b; }
-  .list-btn.active { border-color: #0a84ff; background: #152438; font-weight: 600; }
-  .del-btn { background: transparent; border: none; color: #ff453a; font-size: 16px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
-  .main { flex: 1; padding: 20px 24px; overflow-y: auto; width: 100%; }
-  .add-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-  .drop { flex: 1; min-width: 220px; border: 2px dashed #3a3a40; border-radius: 12px; padding: 18px; text-align: center; background: #131316; cursor: pointer; transition: .15s; }
-  .drop.drag { border-color: #30d158; background: #16261b; }
-  .paste-card { flex: 1; min-width: 180px; max-width: 240px; border: 1px solid #323238; border-radius: 12px; padding: 18px; text-align: center; background: #16161a; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-  .prog-wrap { background: #1c1c21; height: 8px; border-radius: 99px; overflow: hidden; margin: 10px 0 14px; }
-  .prog-fill { background: #30d158; height: 100%; width: 0%; transition: width .25s; }
-  .bar { position: sticky; top: 0; background: #0b0b0e; padding: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; z-index: 10; border-bottom: 1px solid #26262a; }
-  input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #323238; background: #1c1c21; color: #fff; font-size: 14px; }
-  input { flex: 1; min-width: 160px; }
-  button { cursor: pointer; background: #0a84ff; border-color: #0a84ff; font-weight: 600; }
-  button.sec { background: #26262c; border-color: #3a3a42; }
-  button.rand { background: #bf5af2; border-color: #bf5af2; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; margin-top: 16px; }
-  .card { background: #16161a; border-radius: 10px; overflow: hidden; cursor: pointer; border: 2px solid transparent; display: flex; flex-direction: column; position: relative; }
-  .card.watched { border-color: #30d158; }
-  .card.watched img { opacity: .55; }
-  .card.selected { border-color: #ff453a !important; box-shadow: 0 0 0 2px rgba(255,69,58,0.45); }
-  .card.selected img { opacity: 0.7; }
-  .select-check { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 99px; background: rgba(20,20,24,0.85); border: 2px solid #8e8e93; color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; z-index: 6; }
-  .card.selected .select-check { background: #ff453a; border-color: #ff453a; }
-  .watched-pill { position: absolute; top: 8px; right: 8px; background: #30d158; color: #000; font-weight: 700; font-size: 10px; padding: 3px 7px; border-radius: 99px; }
-  .card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; background: #26262c; }
-  .ph { width: 100%; aspect-ratio: 2/3; background: #26262c; display: flex; align-items: center; justify-content: center; padding: 12px; text-align: center; font-size: 13px; color: #8e8e93; }
-  .info { padding: 10px; font-size: 13px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-  .meta { color: #98989d; font-size: 12px; margin-top: 4px; line-height: 1.4; }
-  .badge { background: #26262c; color: #ffd60a; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; margin-right: 5px; }
-  .tv-tag { background: #1d3557; color: #64d2ff; padding: 2px 5px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-right: 5px; }
-  .series-tag { color: #a1a1a6; font-size: 11px; margin-top: 4px; }
-  .stars { color: #ffd60a; font-size: 16px; margin-top: 6px; letter-spacing: 3px; }
-  .stars span { opacity: 0.3; padding: 2px 0; }
-  .stars span.on { opacity: 1; }
-  .err { background: #450a0a; color: #fca5a5; padding: 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
-  @media (max-width: 768px) {
-    body { flex-direction: column; }
-    .mobile-header { display: flex; }
-    .sidebar { position: fixed; top: 0; bottom: 0; left: -280px; width: 270px; z-index: 150; transition: left .25s ease; padding-top: calc(18px + env(safe-area-inset-top)); }
-    .sidebar.open { left: 0; }
-    .sidebar-backdrop.open { display: block; }
-    .main { padding: 14px; }
-    .paste-card { max-width: none; }
-    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .bar { position: static; }
-    input, select { font-size: 16px; }
-  }
-</style>
-</head>
-<body>
-
-<div class="mobile-header">
-  <button class="menu-btn" onclick="toggleSidebar(true)">☰ Lists</button>
-  <strong style="font-size:15px">Watchlist Hub</strong>
-  <button class="menu-btn" style="background:#bf5af2;border-color:#bf5af2;font-size:13px" onclick="pickRandom()">🎲 Pick</button>
-</div>
-<div class="sidebar-backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
-
-<div class="overlay" id="loginOverlay">
-  <div class="modal-box" style="text-align:center">
-    <h1>Watchlist Cloud Sync</h1>
-    <p>Sign in or create an account to sync your movie & TV lists across all your devices.</p>
-    <input type="email" id="emailInput" placeholder="Email address...">
-    <input type="password" id="passInput" placeholder="Password (min 6 characters)..." onkeydown="if(event.key==='Enter') handleAuth('login')">
-    <div class="auth-msg" id="authMsg"></div>
-    <div style="display:flex;gap:10px">
-      <button style="flex:1;padding:12px" onclick="handleAuth('login')">Sign In</button>
-      <button class="sec" style="flex:1;padding:12px" onclick="handleAuth('signup')">Create Account</button>
-    </div>
-  </div>
-</div>
-
-<div class="overlay" id="pasteOverlay" style="display:none" onclick="if(event.target===this) closePaste()">
-  <div class="modal-box">
-    <h2>Paste or Type a Movie / TV List</h2>
-    <p>Copy-paste from Google Docs, Apple Notes, or type one title per line.</p>
-    <input id="customListName" placeholder="List Name (e.g., 90s Comedies, Marvel)...">
-    <textarea id="customListText" placeholder="1. Home Alone (1990)&#10;2. Elf (2003)&#10;3. Stranger Things"></textarea>
-    <div style="display:flex;gap:10px">
-      <button class="sec" style="flex:1" onclick="closePaste()">Cancel</button>
-      <button style="flex:1" onclick="submitPastedList()">Build Poster List</button>
-    </div>
-  </div>
-</div>
-
-
-<div class="overlay" id="appendOverlay" style="display:none" onclick="if(event.target===this) closeAppend()">
-  <div class="modal-box">
-    <h2 id="appendModalTitle">Add to List</h2>
-    <p>Type/paste titles below (one per line) OR choose a CSV, PDF, DOCX, or TXT file to merge into this list.</p>
-    <textarea id="appendListText" placeholder="e.g.&#10;Terrifier 3 (2024)&#10;Nosferatu (2024)&#10;From"></textarea>
-    <div style="margin-bottom:12px">
-      <button class="sec" style="width:100%" onclick="document.getElementById('appendFile').click()">📎 Or Select File to Merge (CSV / PDF / DOCX / TXT)</button>
-      <input type="file" id="appendFile" accept=".csv,.txt,.pdf,.docx,.rtf" style="display:none" onchange="handleAppendFile(this.files[0])">
-    </div>
-    <div style="display:flex;gap:10px">
-      <button class="sec" style="flex:1" onclick="closeAppend()">Cancel</button>
-      <button style="flex:1" onclick="submitAppendText()">+ Add to List</button>
-    </div>
-  </div>
-</div>
-
-
-<div class="overlay" id="linkOverlay" style="display:none" onclick="if(event.target===this) closeLinkModal()">
-  <div class="modal-box">
-    <h2 id="linkModalTitle">Add Quick Link</h2>
-    <p>Automatically fetches the site's icon, or enter any emoji / image URL to customize it.</p>
-    <input id="linkLabelInput" placeholder="Name (e.g., IMDb, Letterboxd)...">
-    <input id="linkUrlInput" placeholder="URL (e.g., https://imdb.com)...">
-    <input id="linkIconInput" placeholder="Custom Icon (optional: paste an emoji like 🎬 or image URL)">
-    <div style="display:flex;gap:10px">
-      <button class="sec" style="flex:1" onclick="closeLinkModal()">Cancel</button>
-      <button style="flex:1" onclick="saveQuickLinkModal()">Save Link</button>
-    </div>
-  </div>
-</div>
-
-
-<div class="overlay" id="iconOverlay" style="display:none" onclick="if(event.target===this) closeIconModal()">
-  <div class="modal-box">
-    <h2>Customize Tab & App Icon</h2>
-    <p>Pick a clean vector icon style and color, or upload your own image file.</p>
-    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;background:#1c1c21;padding:12px;border-radius:10px">
-      <img id="iconPreviewImg" style="width:52px;height:52px;border-radius:12px;background:#16161a">
-      <div style="font-size:13px;color:#98989d">Live preview of your browser tab & Home Screen icon</div>
-    </div>
-    <label style="font-size:12px;color:#8e8e93;display:block;margin-bottom:4px">Icon Shape</label>
-    <select id="iconShapeSelect" style="width:100%;margin-bottom:12px" onchange="previewVectorIcon()">
-      <option value="play">Play Button</option>
-      <option value="film">Film Frame</option>
-      <option value="star">Star</option>
-      <option value="check">Watchlist Check</option>
-    </select>
-    <label style="font-size:12px;color:#8e8e93;display:block;margin-bottom:4px">Accent Color</label>
-    <select id="iconColorSelect" style="width:100%;margin-bottom:14px" onchange="previewVectorIcon()">
-      <option value="#0a84ff">Electric Blue</option>
-      <option value="#bf5af2">Neon Purple</option>
-      <option value="#30d158">Emerald Green</option>
-      <option value="#ff453a">Crimson Red</option>
-      <option value="#ffd60a">Gold</option>
-    </select>
-    <div style="margin-bottom:14px">
-      <button class="sec" style="width:100%" onclick="document.getElementById('customIconFile').click()">🖼 Or Upload Custom Image (.png / .jpg)</button>
-      <input type="file" id="customIconFile" accept="image/*" style="display:none" onchange="handleCustomIconUpload(this.files[0])">
-    </div>
-    <div style="display:flex;gap:10px">
-      <button class="sec" style="flex:1" onclick="closeIconModal()">Cancel</button>
-      <button style="flex:1" onclick="saveVectorIcon()">Apply Icon</button>
-    </div>
-  </div>
-</div>
-
-<div class="sidebar" id="sidebar">
-  <div class="user-card">
-    <div style="font-size:11px;color:#8e8e93">Cloud Account</div>
-    <div class="user-email" id="displayEmail"></div>
-    <span class="sync-badge" id="syncStatus">☁️ Synced</span>
-    <button class="sec" style="width:100%;padding:7px;font-size:12px" onclick="signOut()">Sign Out</button>
-  </div>
-
-  <h3>My Saved Lists</h3>
-  <div class="list-items" id="listItems"></div>
-
-  <div style="border-top:1px solid #26262a;padding-top:10px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <h3 style="margin:0">Quick Links</h3>
-      <button class="sec" style="padding:3px 8px;font-size:11px" onclick="addQuickLink()">+ Add Link</button>
-    </div>
-    <div id="quickLinksList" style="display:flex;flex-direction:column;gap:5px"></div>
-  </div>
-
-  <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #26262a;padding-top:12px">
-    <button class="sec" onclick="refreshFromCloud()">↻ Sync Now</button>
-    <button class="sec" onclick="forceReloadPosters()">🖼 Reload All Posters</button>
-    <button class="sec" onclick="exportBackup()">Export Backup (.json)</button>
-    <button class="sec" onclick="document.getElementById('backupFile').click()">Import Backup</button>
-    <input type="file" id="backupFile" accept=".json" style="display:none" onchange="importBackup(this.files[0])">
-  </div>
-</div>
-
-<div class="main">
-  <div class="err" id="err"></div>
-
-  <div class="add-row">
-    <div class="drop" id="drop" onclick="document.getElementById('file').click()">
-      <h3 style="margin:0 0 6px">+ Select or Drop File</h3>
-      <p style="margin:0;color:#98989d;font-size:13px">Supports <b>CSV</b>, <b>PDF</b>, <b>Word/Docs (.docx)</b>, <b>RTF</b>, & <b>TXT</b></p>
-      <input type="file" id="file" accept=".csv,.txt,.pdf,.docx,.rtf" style="display:none" onchange="handleFile(this.files[0])">
-    </div>
-    <div class="paste-card" onclick="openPaste()">
-      <div style="font-size:22px;margin-bottom:4px">📋</div>
-      <div style="font-weight:600;font-size:14px">Paste / Type List</div>
-      <div style="color:#98989d;font-size:12px;margin-top:3px">From Google Docs or Notes</div>
-    </div>
-  </div>
-
-  <div id="workspace" style="display:none">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button><button class="sec" id="selectModeBtn" style="padding:6px 12px;font-size:12px" onclick="toggleSelectMode()">☑ Select</button><button class="sec" style="padding:6px 12px;font-size:12px" onclick="removeDuplicatesFromActive()">🧹 Remove Duplicates</button><button id="deleteSelectedBtn" style="display:none;padding:6px 12px;font-size:12px;background:#ff453a;border-color:#ff453a" onclick="deleteSelectedMovies()">🗑 Delete Selected (0)</button></div>
-      <span id="cnt" style="color:#98989d;font-size:13px"></span>
-    </div>
-    <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
-
-    <div class="bar">
-      <input id="q" placeholder="Search title, series, genre..." oninput="render()">
-      <select id="genreFilter" onchange="render()"><option value="all">All Genres</option></select>
-      <select id="tFilter" onchange="render()">
-        <option value="all">Movies & TV</option>
-        <option value="movie">Movies Only</option>
-        <option value="tv">TV Shows Only</option>
-        <option value="series">Series / Franchises</option>
-      </select>
-      <select id="f" onchange="render()">
-        <option value="all">All Status</option>
-        <option value="unwatched">To Watch</option>
-        <option value="watched">Watched</option>
-      </select>
-      <select id="s" onchange="render()">
-        <option value="pos">Sort: List Order</option>
-        <option value="series">Sort: By Series / Franchise</option>
-        <option value="date_asc">Sort: Release Date (Oldest)</option>
-        <option value="date_desc">Sort: Release Date (Newest)</option>
-        <option value="rating">Sort: IMDb Rating</option>
-        <option value="my_rating">Sort: My Star Rating</option>
-        <option value="title">Sort: A to Z</option>
-      </select>
-      <button class="rand" onclick="pickRandom()">Random Pick</button>
-    </div>
-
-    <div class="grid" id="g"></div>
-  </div>
-</div>
-
-<script>
-}
-const SB_URL = "https://fthulyrpnpvpbilhkpbr.supabase.co";
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Watchlist Hub"><meta name="theme-color" content="#0b0b0e"><title>Movie & TV Watchlist Hub</title><link id="appFavicon" rel="icon" type="image/png" href=""><link id="appleTouchIcon" rel="apple-touch-icon" href=""><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0b0b0e;color:#f5f5f7;margin:0;display:flex;min-height:100vh;padding-top:env(safe-area-inset-top)}.overlay{position:fixed;inset:0;background:rgba(11,11,14,.96);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}.modal-box{background:#16161a;border:1px solid #2c2c30;border-radius:16px;padding:26px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,.6)}.modal-box h1,.modal-box h2{margin:0 0 8px}.modal-box p{color:#98989d;font-size:14px;margin:0 0 16px}.modal-box input,.modal-box textarea,.modal-box select{width:100%;margin-bottom:12px;padding:12px;font-size:16px;border-radius:10px;border:1px solid #323238;background:#1c1c21;color:#fff;font-family:inherit}.modal-box textarea{height:180px;resize:vertical}.auth-msg{font-size:13px;margin-bottom:12px;color:#ff453a;min-height:18px;word-break:break-word}.mobile-header{display:none;position:sticky;top:0;background:#131316;border-bottom:1px solid #26262a;padding:12px 16px;z-index:90;align-items:center;justify-content:space-between}.menu-btn{background:#1c1c21;border:1px solid #323238;color:#fff;font-size:18px;padding:6px 12px;border-radius:8px;cursor:pointer}.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:140}.sidebar{width:260px;background:#131316;border-right:1px solid #26262a;padding:18px;display:flex;flex-direction:column;gap:14px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}.user-card{background:#1c1c21;padding:12px;border-radius:10px;font-size:13px}.user-email{font-weight:600;word-break:break-all;margin-bottom:4px;color:#fff}.sync-badge{font-size:11px;color:#30d158;margin-bottom:8px;display:block}.sidebar h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:6px 0 4px}.list-items{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1;min-height:80px}.list-btn{display:flex;justify-content:space-between;align-items:center;background:#1c1c21;border:1px solid transparent;padding:10px 12px;border-radius:8px;cursor:pointer;color:#e5e5ea;font-size:13px;text-align:left}.list-btn:hover{background:#25252b}.list-btn.active{border-color:#0a84ff;background:#152438;font-weight:600}.del-btn{background:transparent;border:none;color:#ff453a;font-size:16px;padding:4px 8px;border-radius:6px;cursor:pointer}.main{flex:1;padding:20px 24px;overflow-y:auto;width:100%}.add-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}.drop{flex:1;min-width:220px;border:2px dashed #3a3a40;border-radius:12px;padding:18px;text-align:center;background:#131316;cursor:pointer;transition:.15s}.drop.drag{border-color:#30d158;background:#16261b}.paste-card{flex:1;min-width:180px;max-width:240px;border:1px solid #323238;border-radius:12px;padding:18px;text-align:center;background:#16161a;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center}.prog-wrap{background:#1c1c21;height:8px;border-radius:99px;overflow:hidden;margin:10px 0 14px}.prog-fill{background:#30d158;height:100%;width:0%;transition:width .25s}.bar{position:sticky;top:0;background:#0b0b0e;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;z-index:10;border-bottom:1px solid #26262a}input,select,button{padding:10px 12px;border-radius:8px;border:1px solid #323238;background:#1c1c21;color:#fff;font-size:14px}input{flex:1;min-width:160px}button{cursor:pointer;background:#0a84ff;border-color:#0a84ff;font-weight:600}button.sec{background:#26262c;border-color:#3a3a42}button.rand{background:#bf5af2;border-color:#bf5af2}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px;margin-top:16px}.card{background:#16161a;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid transparent;display:flex;flex-direction:column;position:relative}.card.watched{border-color:#30d158}.card.watched img{opacity:.55}.card.selected{border-color:#ff453a!important;box-shadow:0 0 0 2px rgba(255,69,58,.45)}.card.selected img{opacity:.7}.select-check{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:99px;background:rgba(20,20,24,.85);border:2px solid #8e8e93;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;z-index:6}.card.selected .select-check{background:#ff453a;border-color:#ff453a}.watched-pill{position:absolute;top:8px;right:8px;background:#30d158;color:#000;font-weight:700;font-size:10px;padding:3px 7px;border-radius:99px}.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#26262c}.ph{width:100%;aspect-ratio:2/3;background:#26262c;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-size:13px;color:#8e8e93}.info{padding:10px;font-size:13px;flex:1;display:flex;flex-direction:column;justify-content:space-between}.meta{color:#98989d;font-size:12px;margin-top:4px;line-height:1.4}.badge{background:#26262c;color:#ffd60a;padding:2px 6px;border-radius:4px;font-weight:600;font-size:11px;margin-right:5px}.tv-tag{background:#1d3557;color:#64d2ff;padding:2px 5px;border-radius:4px;font-size:10px;font-weight:600;margin-right:5px}.series-tag{color:#a1a1a6;font-size:11px;margin-top:4px}.stars{color:#ffd60a;font-size:16px;margin-top:6px;letter-spacing:3px}.stars span{opacity:.3;padding:2px 0}.stars span.on{opacity:1}.err{background:#450a0a;color:#fca5a5;padding:12px;border-radius:8px;margin-bottom:14px;display:none}@media(max-width:768px){body{flex-direction:column}.mobile-header{display:flex}.sidebar{position:fixed;top:0;bottom:0;left:-280px;width:270px;z-index:150;transition:left .25s ease;padding-top:calc(18px + env(safe-area-inset-top));height:100%}.sidebar.open{left:0}.sidebar-backdrop.open{display:block}.main{padding:14px}.paste-card{max-width:none}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.bar{position:static}input,select{font-size:16px}}</style></head><body><div class="mobile-header"><button class="menu-btn" onclick="toggleSidebar(true)">☰ Lists</button><strong style="font-size:15px">Watchlist Hub</strong><button class="menu-btn" style="background:#bf5af2;border-color:#bf5af2;font-size:13px" onclick="pickRandom()">🎲 Pick</button></div><div class="sidebar-backdrop" id="backdrop" onclick="toggleSidebar(false)"></div><div class="overlay" id="loginOverlay"><div class="modal-box" style="text-align:center"><h1>Watchlist Cloud Sync</h1><p>Sign in or create an account to sync your movie & TV lists across all your devices.</p><input type="email" id="emailInput" placeholder="Email address..."><input type="password" id="passInput" placeholder="Password (min 6 characters)..." onkeydown="if(event.key==='Enter') handleAuth('login')"><div class="auth-msg" id="authMsg"></div><div style="display:flex;gap:10px"><button type="button" style="flex:1;padding:12px" onclick="handleAuth('login')">Sign In</button><button type="button" class="sec" style="flex:1;padding:12px" onclick="handleAuth('signup')">Create Account</button></div></div></div><div class="overlay" id="pasteOverlay" style="display:none" onclick="if(event.target===this) closePaste()"><div class="modal-box"><h2>Paste or Type a Movie / TV List</h2><p>Copy-paste from Google Docs, Apple Notes, or type one title per line.</p><input id="customListName" placeholder="List Name (e.g., 90s Comedies, Marvel)..."><textarea id="customListText" placeholder="1. Home Alone (1990)&#10;2. Elf (2003)&#10;3. Stranger Things"></textarea><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closePaste()">Cancel</button><button type="button" style="flex:1" onclick="submitPastedList()">Build Poster List</button></div></div></div><div class="overlay" id="appendOverlay" style="display:none" onclick="if(event.target===this) closeAppend()"><div class="modal-box"><h2 id="appendModalTitle">Add to List</h2><p>Type/paste titles below (one per line) OR choose a CSV or TXT file to merge into this list.</p><textarea id="appendListText" placeholder="e.g.&#10;Terrifier 3 (2024)&#10;Nosferatu (2024)&#10;From"></textarea><div style="margin-bottom:12px"><button type="button" class="sec" style="width:100%" onclick="document.getElementById('appendFile').click()">📎 Or Select File to Merge (CSV / TXT)</button><input type="file" id="appendFile" accept=".csv,.txt" style="display:none" onchange="handleAppendFile(this.files[0])"></div><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closeAppend()">Cancel</button><button type="button" style="flex:1" onclick="submitAppendText()">+ Add to List</button></div></div></div><div class="overlay" id="linkOverlay" style="display:none" onclick="if(event.target===this) closeLinkModal()"><div class="modal-box"><h2 id="linkModalTitle">Add Quick Link</h2><p>Automatically fetches the site's icon, or enter any custom image URL.</p><input id="linkLabelInput" placeholder="Name..."><input id="linkUrlInput" placeholder="URL (e.g., https://example.com)..."><input id="linkIconInput" placeholder="Custom Icon URL (optional)"><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closeLinkModal()">Cancel</button><button type="button" style="flex:1" onclick="saveQuickLinkModal()">Save Link</button></div></div></div><div class="overlay" id="iconOverlay" style="display:none" onclick="if(event.target===this) closeIconModal()"><div class="modal-box"><h2>Customize Tab & App Icon</h2><p>Pick a clean vector icon style and color, or upload your own image file.</p><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;background:#1c1c21;padding:12px;border-radius:10px"><img id="iconPreviewImg" style="width:52px;height:52px;border-radius:12px;background:#16161a"><div style="font-size:13px;color:#98989d">Live preview of your browser tab & Home Screen icon</div></div><label style="font-size:12px;color:#8e8e93;display:block;margin-bottom:4px">Icon Shape</label><select id="iconShapeSelect" onchange="previewVectorIcon()"><option value="play">Play Button</option><option value="film">Film Frame</option><option value="star">Star</option><option value="check">Watchlist Check</option></select><label style="font-size:12px;color:#8e8e93;display:block;margin-bottom:4px">Accent Color</label><select id="iconColorSelect" onchange="previewVectorIcon()"><option value="#0a84ff">Electric Blue</option><option value="#bf5af2">Neon Purple</option><option value="#30d158">Emerald Green</option><option value="#ff453a">Crimson Red</option><option value="#ffd60a">Gold</option></select><div style="margin-bottom:14px"><button type="button" class="sec" style="width:100%" onclick="document.getElementById('customIconFile').click()">🖼 Or Upload Custom Image (.png / .jpg)</button><input type="file" id="customIconFile" accept="image/*" style="display:none" onchange="handleCustomIconUpload(this.files[0])"></div><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closeIconModal()">Cancel</button><button type="button" style="flex:1" onclick="saveVectorIcon()">Apply Icon</button></div></div></div><div class="sidebar" id="sidebar"><div class="user-card"><div style="font-size:11px;color:#8e8e93">Cloud Account</div><div class="user-email" id="displayEmail"></div><span class="sync-badge" id="syncStatus">☁️ Synced</span><button type="button" class="sec" style="width:100%;padding:7px;font-size:12px" onclick="signOut()">Sign Out</button></div><h3>My Saved Lists</h3><div class="list-items" id="listItems"></div><div style="border-top:1px solid #26262a;padding-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Quick Links</h3><button type="button" class="sec" style="padding:3px 8px;font-size:11px" onclick="openLinkModal(-1)">+ Add Link</button></div><div id="quickLinksList" style="display:flex;flex-direction:column;gap:5px"></div></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #26262a;padding-top:12px"><button type="button" class="sec" onclick="refreshFromCloud()">↻ Sync Now</button><button type="button" class="sec" onclick="forceReloadPosters()">🖼 Reload All Posters</button><button type="button" class="sec" onclick="changeAppIcon()">🎨 Change Tab / App Icon</button><button type="button" class="sec" onclick="exportBackup()">Export Backup (.json)</button><button type="button" class="sec" onclick="document.getElementById('backupFile').click()">Import Backup</button><input type="file" id="backupFile" accept=".json" style="display:none" onchange="importBackup(this.files[0])"></div></div><div class="main"><div class="err" id="err"></div><div class="add-row"><div class="drop" id="drop" onclick="document.getElementById('file').click()"><h3 style="margin:0 0 6px">+ Select or Drop File</h3><p style="margin:0;color:#98989d;font-size:13px">Supports <b>CSV</b> & <b>TXT</b> files</p><input type="file" id="file" accept=".csv,.txt" style="display:none" onchange="handleFile(this.files[0])"></div><div class="paste-card" onclick="openPaste()"><div style="font-size:22px;margin-bottom:4px">📋</div><div style="font-weight:600;font-size:14px">Paste / Type List</div><div style="color:#98989d;font-size:12px;margin-top:3px">Copy-paste from Google Docs or Notes</div></div></div><div id="workspace" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 id="activeListTitle" style="margin:0;font-size:20px"></h2><button type="button" style="padding:6px 12px;font-size:12px" onclick="openAppend()">+ Add to List</button><button type="button" class="sec" style="padding:6px 12px;font-size:12px" onclick="renameActiveList()">✎ Rename</button><button type="button" class="sec" id="selectModeBtn" style="padding:6px 12px;font-size:12px" onclick="toggleSelectMode()">☑ Select</button><button type="button" class="sec" style="padding:6px 12px;font-size:12px" onclick="removeDuplicatesFromActive()">🧹 Remove Duplicates</button><button type="button" id="deleteSelectedBtn" style="display:none;padding:6px 12px;font-size:12px;background:#ff453a;border-color:#ff453a" onclick="deleteSelectedMovies()">🗑 Delete Selected (0)</button></div><span id="cnt" style="color:#98989d;font-size:13px"></span></div><div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div><div class="bar"><input id="q" placeholder="Search title, series, genre..." oninput="render()"><select id="genreFilter" onchange="render()"><option value="all">All Genres</option></select><select id="tFilter" onchange="render()"><option value="all">Movies & TV</option><option value="movie">Movies Only</option><option value="tv">TV Shows Only</option><option value="series">Series / Franchises</option></select><select id="f" onchange="render()"><option value="all">All Status</option><option value="unwatched">To Watch</option><option value="watched">Watched</option></select><select id="s" onchange="render()"><option value="pos">Sort: List Order</option><option value="series">Sort: By Series / Franchise</option><option value="date_asc">Sort: Release Date (Oldest)</option><option value="date_desc">Sort: Release Date (Newest)</option><option value="rating">Sort: IMDb Rating</option><option value="my_rating">Sort: My Star Rating</option><option value="title">Sort: A to Z</option></select><button type="button" class="rand" onclick="pickRandom()">Random Pick</button></div><div class="grid" id="g"></div></div></div><script>
+const SB_URL = "https://" + "fthulyrpnpvpbilhkpbr" + ".supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0aHVseXJwbnB2cGJpbGhrcGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODUxMDIsImV4cCI6MjExMzU2MTEwMn0.pJkZ7gd4coU4HUE36lU2z_gBgD82lF5mbDZ-uDI703o";
 const TMDB_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxNTY1YzFjMGUxYTdlMzI5MDhiOTFiYzhiNGU4MTk3NiIsIm5iZiI6MTc5NzkwNTk0My4wMzIsInN1YiI6IjZiMjlkZTE3YTUwNjZkNTI0MDc0NjAwMiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.5NACseesKN1z_6PzmjH39qr7ivnqrpATdQkRdskWRDk";
-const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
-
+const CDN_SB = "https://" + "cdn." + "jsdelivr.net" + "/npm/" + "@supabase/supabase-js@2";
 const API_BASE = "https://" + "api." + "themoviedb.org" + "/3";
 const IMG_BASE = "https://" + "image." + "tmdb.org" + "/t/p/w500";
 const TMDB_HEADERS = { Authorization: "Bearer " + TMDB_TOKEN, accept: "application/json" };
 
-let currentUser = null;
-let userData = { lists: {}, activeListId: null };
-let saveTimer = null;
+let sb = null, currentUser = null, saveTimer = null, selectMode = false, editingLinkIdx = -1;
+let userData = { lists: {}, activeListId: null, quickLinks: [], appIcon: null };
+let selectedIds = new Set();
+
+function ensureSupabase() {
+  if (sb) return Promise.resolve(sb);
+  if (window.supabase) { sb = window.supabase.createClient(SB_URL, SB_KEY); return Promise.resolve(sb); }
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = CDN_SB;
+    s.onload = () => { sb = window.supabase.createClient(SB_URL, SB_KEY); resolve(sb); };
+    s.onerror = () => reject(new Error("Could not load Supabase library"));
+    document.head.appendChild(s);
+  });
+}
 
 function renderVectorDataUrl(shape = "play", color = "#0a84ff") {
-  const c = document.createElement("canvas");
-  c.width = 180;
-  c.height = 180;
+  const c = document.createElement("canvas"); c.width = 180; c.height = 180;
   const ctx = c.getContext("2d");
-
-  // Dark rounded square background
-  ctx.fillStyle = "#16161c";
-  ctx.beginPath();
-  ctx.roundRect(0, 0, 180, 180, 40);
-  ctx.fill();
-
-  // Subtle colored border ring
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.roundRect(10, 10, 160, 160, 32);
-  ctx.stroke();
-
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  if (shape === "play") {
-    ctx.beginPath();
-    ctx.moveTo(68, 52);
-    ctx.lineTo(132, 90);
-    ctx.lineTo(68, 128);
-    ctx.closePath();
-    ctx.fill();
-  } else if (shape === "film") {
-    ctx.lineWidth = 10;
-    ctx.strokeRect(46, 50, 88, 80);
-    ctx.fillRect(58, 60, 10, 10);
-    ctx.fillRect(58, 85, 10, 10);
-    ctx.fillRect(58, 110, 10, 10);
-    ctx.fillRect(112, 60, 10, 10);
-    ctx.fillRect(112, 85, 10, 10);
-    ctx.fillRect(112, 110, 10, 10);
-  } else if (shape === "star") {
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a1 = (i * 72 - 90) * Math.PI / 180;
-      const a2 = (i * 72 - 54) * Math.PI / 180;
-      ctx.lineTo(90 + 48 * Math.cos(a1), 92 + 48 * Math.sin(a1));
-      ctx.lineTo(90 + 21 * Math.cos(a2), 92 + 21 * Math.sin(a2));
-    }
-    ctx.closePath();
-    ctx.fill();
-  } else if (shape === "check") {
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.moveTo(52, 92);
-    ctx.lineTo(78, 118);
-    ctx.lineTo(130, 64);
-    ctx.stroke();
-  }
+  ctx.fillStyle = "#16161c"; ctx.beginPath(); ctx.roundRect(0, 0, 180, 180, 40); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(10, 10, 160, 160, 32); ctx.stroke();
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (shape === "play") { ctx.beginPath(); ctx.moveTo(68, 52); ctx.lineTo(132, 90); ctx.lineTo(68, 128); ctx.closePath(); ctx.fill(); }
+  else if (shape === "film") { ctx.lineWidth = 10; ctx.strokeRect(46, 50, 88, 80); [60, 85, 110].forEach(y => { ctx.fillRect(58, y, 10, 10); ctx.fillRect(112, y, 10, 10); }); }
+  else if (shape === "star") { ctx.beginPath(); for (let i = 0; i < 5; i++) { const a1 = (i * 72 - 90) * Math.PI / 180, a2 = (i * 72 - 54) * Math.PI / 180; ctx.lineTo(90 + 48 * Math.cos(a1), 92 + 48 * Math.sin(a1)); ctx.lineTo(90 + 21 * Math.cos(a2), 92 + 21 * Math.sin(a2)); } ctx.closePath(); ctx.fill(); }
+  else if (shape === "check") { ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(52, 92); ctx.lineTo(78, 118); ctx.lineTo(130, 64); ctx.stroke(); }
   return c.toDataURL("image/png");
 }
 
 function applyAppIcon(cfg) {
-  const fav = document.getElementById("appFavicon");
-  const apple = document.getElementById("appleTouchIcon");
+  const fav = document.getElementById("appFavicon"), apple = document.getElementById("appleTouchIcon");
   if (!fav) return;
-  let url = "";
-  if (typeof cfg === "string" && (cfg.startsWith("data:") || /^https?:\/\//i.test(cfg))) {
-    url = cfg;
-  } else if (cfg && typeof cfg === "object") {
-    url = cfg.dataUrl || renderVectorDataUrl(cfg.shape || "play", cfg.color || "#0a84ff");
-  } else {
-    url = renderVectorDataUrl("play", "#0a84ff");
-  }
-  fav.type = "image/png";
-  fav.href = url;
-  if (apple) apple.href = url;
+  let url = (typeof cfg === "string" && (cfg.startsWith("data:") || /^https?:\/\//i.test(cfg))) ? cfg : (cfg && typeof cfg === "object" ? (cfg.dataUrl || renderVectorDataUrl(cfg.shape || "play", cfg.color || "#0a84ff")) : renderVectorDataUrl("play", "#0a84ff"));
+  fav.href = url; if (apple) apple.href = url;
 }
-
 function changeAppIcon() {
   const cfg = (userData.appIcon && typeof userData.appIcon === "object") ? userData.appIcon : { shape: "play", color: "#0a84ff" };
   document.getElementById("iconShapeSelect").value = cfg.shape || "play";
   document.getElementById("iconColorSelect").value = cfg.color || "#0a84ff";
-  previewVectorIcon();
-  document.getElementById("iconOverlay").style.display = "flex";
+  previewVectorIcon(); document.getElementById("iconOverlay").style.display = "flex";
 }
-
-function closeIconModal() {
-  document.getElementById("iconOverlay").style.display = "none";
-}
-
-function previewVectorIcon() {
-  const shape = document.getElementById("iconShapeSelect").value;
-  const color = document.getElementById("iconColorSelect").value;
-  document.getElementById("iconPreviewImg").src = renderVectorDataUrl(shape, color);
-}
-
-function saveVectorIcon() {
-  const shape = document.getElementById("iconShapeSelect").value;
-  const color = document.getElementById("iconColorSelect").value;
-  userData.appIcon = { shape, color };
-  applyAppIcon(userData.appIcon);
-  saveProfile();
-  closeIconModal();
-}
-
+function closeIconModal() { document.getElementById("iconOverlay").style.display = "none"; }
+function previewVectorIcon() { document.getElementById("iconPreviewImg").src = renderVectorDataUrl(document.getElementById("iconShapeSelect").value, document.getElementById("iconColorSelect").value); }
+function saveVectorIcon() { userData.appIcon = { shape: document.getElementById("iconShapeSelect").value, color: document.getElementById("iconColorSelect").value }; applyAppIcon(userData.appIcon); saveProfile(); closeIconModal(); }
 function handleCustomIconUpload(file) {
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = 180;
-      c.height = 180;
-      const ctx = c.getContext("2d");
-      ctx.drawImage(img, 0, 0, 180, 180);
-      const dataUrl = c.toDataURL("image/png");
-      userData.appIcon = { dataUrl };
-      applyAppIcon(userData.appIcon);
-      saveProfile();
-      closeIconModal();
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
+  const r = new FileReader();
+  r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = 180; c.height = 180; c.getContext("2d").drawImage(img, 0, 0, 180, 180); userData.appIcon = { dataUrl: c.toDataURL("image/png") }; applyAppIcon(userData.appIcon); saveProfile(); closeIconModal(); }; img.src = r.result; };
+  r.readAsDataURL(file);
 }
 
-function toggleSidebar(open) {
-  document.getElementById("sidebar").classList.toggle("open", open);
-  document.getElementById("backdrop").classList.toggle("open", open);
-}
-
-function showError(msg) {
-  const el = document.getElementById("err");
-  el.textContent = msg;
-  el.style.display = "block";
-}
-
-function setSyncText(txt, color = "#30d158") {
-  const el = document.getElementById("syncStatus");
-  el.textContent = txt;
-  el.style.color = color;
-}
+function toggleSidebar(open) { document.getElementById("sidebar").classList.toggle("open", open); document.getElementById("backdrop").classList.toggle("open", open); }
+function showError(msg) { const el = document.getElementById("err"); el.textContent = msg; el.style.display = "block"; }
+function setSyncText(txt, color = "#30d158") { const el = document.getElementById("syncStatus"); el.textContent = txt; el.style.color = color; }
 
 async function handleAuth(mode) {
   const msg = document.getElementById("authMsg");
-  if (!sb) {
-    msg.textContent = "Cloud library failed to load. Check internet connection and reload.";
-    return;
-  }
-  const email = document.getElementById("emailInput").value.trim();
-  const password = document.getElementById("passInput").value;
+  const email = document.getElementById("emailInput").value.trim(), password = document.getElementById("passInput").value;
   msg.style.color = "#ff453a";
-  if (!email || password.length < 6) {
-    msg.textContent = "Enter a valid email and a password of at least 6 characters.";
-    return;
-  }
-  msg.style.color = "#98989d";
-  msg.textContent = mode === "signup" ? "Creating account..." : "Signing in...";
-
+  if (!email || password.length < 6) { msg.textContent = "Enter a valid email and a password of at least 6 characters."; return; }
+  msg.style.color = "#98989d"; msg.textContent = mode === "signup" ? "Creating account..." : "Signing in...";
   try {
-    const { data, error } = mode === "signup"
-      ? await sb.auth.signUp({ email, password })
-      : await sb.auth.signInWithPassword({ email, password });
-
-    if (error) {
-      msg.style.color = "#ff453a";
-      msg.textContent = error.message;
-      return;
-    }
-    if (data && data.user) {
-      msg.textContent = "";
-      await onUserLoggedIn(data.user);
-    }
-  } catch (e) {
-    msg.style.color = "#ff453a";
-    msg.textContent = "Network error: " + e.message;
-  }
+    const client = await ensureSupabase();
+    const { data, error } = mode === "signup" ? await client.auth.signUp({ email, password }) : await client.auth.signInWithPassword({ email, password });
+    if (error) { msg.style.color = "#ff453a"; msg.textContent = error.message; return; }
+    if (data && data.user) { msg.textContent = ""; await onUserLoggedIn(data.user); }
+  } catch (e) { msg.style.color = "#ff453a"; msg.textContent = "Error: " + e.message; }
 }
 
 async function onUserLoggedIn(user) {
@@ -469,424 +83,154 @@ async function onUserLoggedIn(user) {
   await refreshFromCloud();
 }
 
-async function repairMissingPosters() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  const missing = lst.movies.filter(m => !m.p);
-  if (!missing.length) return;
-  for (let i = 0; i < missing.length; i += 10) {
-    const batch = missing.slice(i, i + 10);
-    await Promise.all(batch.map(async m => { m.p = await fetchPoster(m); }));
-    document.getElementById("cnt").textContent = `Fetching posters: ${Math.min(i + 10, missing.length)}/${missing.length}...`;
-  }
-  await pushToCloud();
-  render();
-}
-
-async function forceReloadPosters() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  toggleSidebar(false);
-  lst.movies.forEach(m => { m.p = ""; });
-  await repairMissingPosters();
-}
-
 async function refreshFromCloud() {
   if (!currentUser) return;
+  const client = await ensureSupabase();
   setSyncText("☁️ Loading from cloud...", "#ffd60a");
-  const { data, error } = await sb
-    .from("user_watchlists")
-    .select("data")
-    .eq("user_id", currentUser.id)
-    .maybeSingle();
-
-  if (error) {
-    setSyncText("⚠️ Sync error", "#ff453a");
-    showError("Cloud sync error: " + error.message);
-    return;
-  }
-
-  if (data && data.data) {
-    userData = data.data;
-    if (!userData.lists) userData.lists = {};
-  } else {
-    userData = { lists: {}, activeListId: null };
-    await pushToCloud();
-  }
-
+  const { data, error } = await client.from("user_watchlists").select("data").eq("user_id", currentUser.id).maybeSingle();
+  if (error) { setSyncText("⚠️ Sync error", "#ff453a"); showError("Cloud sync error: " + error.message); return; }
+  if (data && data.data) { userData = data.data; if (!userData.lists) userData.lists = {}; if (!userData.quickLinks) userData.quickLinks = []; }
+  else { userData = { lists: {}, activeListId: null, quickLinks: [], appIcon: null }; await pushToCloud(); }
   setSyncText("☁️ Synced across devices");
-  renderSidebar();
-  renderQuickLinks();
-  populateGenres();
-  render();
-  repairMissingPosters();
+  applyAppIcon(userData.appIcon); renderSidebar(); renderQuickLinks(); populateGenres(); render(); repairMissingPosters();
 }
 
-function saveProfile() {
-  if (!currentUser) return;
-  setSyncText("☁️ Saving...", "#ffd60a");
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(pushToCloud, 400);
-}
-
+function saveProfile() { if (!currentUser) return; setSyncText("☁️ Saving...", "#ffd60a"); clearTimeout(saveTimer); saveTimer = setTimeout(pushToCloud, 400); }
 async function pushToCloud() {
   if (!currentUser) return;
-  const { error } = await sb
-    .from("user_watchlists")
-    .upsert({ user_id: currentUser.id, data: userData });
-  if (error) {
-    setSyncText("⚠️ Save failed", "#ff453a");
-    showError("Could not save to cloud: " + error.message);
-  } else {
-    setSyncText("☁️ Synced across devices");
-  }
+  const client = await ensureSupabase();
+  const { error } = await client.from("user_watchlists").upsert({ user_id: currentUser.id, data: userData });
+  if (error) { setSyncText("⚠️ Save failed", "#ff453a"); showError("Could not save to cloud: " + error.message); }
+  else setSyncText("☁️ Synced across devices");
 }
+async function signOut() { if (sb) await sb.auth.signOut(); currentUser = null; userData = { lists: {}, activeListId: null, quickLinks: [], appIcon: null }; toggleSidebar(false); document.getElementById("loginOverlay").style.display = "flex"; }
 
-async function signOut() {
-  if (sb) await sb.auth.signOut();
-  currentUser = null;
-  userData = { lists: {}, activeListId: null };
-  toggleSidebar(false);
-  document.getElementById("loginOverlay").style.display = "flex";
-}
-
-
-
-function renameActiveList() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  const next = prompt("Enter new list name:", lst.name);
-  if (next && next.trim()) {
-    lst.name = next.trim();
-    saveProfile();
-    renderSidebar();
-    render();
-  }
-}
-
-function openAppend() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  document.getElementById("appendModalTitle").textContent = "Add to: " + lst.name;
-  document.getElementById("appendListText").value = "";
-  document.getElementById("appendOverlay").style.display = "flex";
-}
-function closeAppend() {
-  document.getElementById("appendOverlay").style.display = "none";
-}
-function submitAppendText() {
-  const raw = document.getElementById("appendListText").value.trim();
-  if (!raw) return alert("Enter at least one movie or TV show, or select a file.");
-  closeAppend();
-  appendPlainTextToActive(raw);
-}
-async function handleAppendFile(file) {
-  if (!file) return;
-  closeAppend();
-  const ext = file.name.split(".").pop().toLowerCase();
-  try {
-    if (ext === "pdf") return appendPlainTextToActive(await extractPDFText(await file.arrayBuffer()));
-    if (ext === "docx") {
-      const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      return appendPlainTextToActive(res.value);
-    }
-    if (ext === "rtf") return appendPlainTextToActive(stripRTF(await file.text()));
-    const text = await file.text();
-    const rows = parseCSV(text);
-    const headers = rows[0].map(h => h.trim().toLowerCase());
-    const isCSV = ext === "csv" && (headers.includes("title") || headers.includes("name") || headers.includes("const"));
-    if (isCSV) {
-      const newMovies = [];
-      const idx = name => headers.indexOf(name);
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        const title = ((idx("title") >= 0 ? r[idx("title")] : (idx("name") >= 0 ? r[idx("name")] : r[0])) || "").trim();
-        if (!title) continue;
-        const tType = (idx("title type") >= 0 ? r[idx("title type")] : "").toLowerCase();
-        const year = (idx("year") >= 0 ? r[idx("year")] : "").trim();
-        const relDate = ((idx("release date") >= 0 ? r[idx("release date")] : "") || year).trim();
-        newMovies.push({
-          id: ((idx("const") >= 0 ? r[idx("const")] : "") || ("m_" + Date.now() + "_" + i)).trim(),
-          pos: 0, title, series: getSeriesName(title),
-          isTV: tType.includes("tv series") || tType.includes("tv mini") || tType.includes("tv episode"),
-          year, relDate,
-          rating: (idx("imdb rating") >= 0 ? r[idx("imdb rating")] : "").trim(),
-          genres: (idx("genres") >= 0 ? r[idx("genres")] : "").trim(),
-          director: (idx("directors") >= 0 ? r[idx("directors")] : "").trim(),
-          p: ""
-        });
-      }
-      await mergeMoviesIntoActive(newMovies);
-    } else {
-      await appendPlainTextToActive(text);
-    }
-  } catch (err) { showError("Could not read file: " + err.message); }
-}
-async function appendPlainTextToActive(rawText) {
-  const newMovies = [];
-  rawText.split(/\r?\n/).forEach((line, i) => {
-    let clean = line.replace(/^[\s•\-\*\u2022\u25E6\u25AA\[\]xX✓✔]+/, "").replace(/^\d+[\.\)\-:]\s*/, "").trim();
-    if (!clean || clean.length < 2) return;
-    const m = clean.match(/^(.*?)\s*\((\d{4})\)$/);
-    const title = m ? m[1].trim() : clean;
-    const year = m ? m[2] : "";
-    newMovies.push({
-      id: "m_" + Date.now() + "_" + i, pos: 0, title,
-      series: getSeriesName(title), isTV: false, year, relDate: year,
-      rating: "", genres: "", director: "", p: ""
-    });
-  });
-  if (!newMovies.length) return showError("No movie or TV titles found.");
-  await mergeMoviesIntoActive(newMovies);
-}
-async function mergeMoviesIntoActive(newMovies) {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  const existingIds = new Set(lst.movies.map(m => m.id));
-  const existingKeys = new Set(lst.movies.map(m => (m.title + "_" + m.year).toLowerCase()));
-  const unique = newMovies.filter(m => !existingIds.has(m.id) && !existingKeys.has((m.title + "_" + m.year).toLowerCase()));
-  if (!unique.length) return alert("All of those titles are already in this list!");
-
-  unique.forEach((m, idx) => { m.pos = lst.movies.length + idx + 1; });
-  lst.movies.push(...unique);
-
-  const counts = {};
-  lst.movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
-  lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
-
-  renderSidebar();
-  renderQuickLinks();
-  populateGenres();
-  render();
-
-  for (let i = 0; i < unique.length; i += 10) {
-    const batch = unique.slice(i, i + 10);
-    await Promise.all(batch.map(async m => { m.p = await fetchPoster(m); }));
-    document.getElementById("cnt").textContent = `Fetching posters for added titles: ${Math.min(i + 10, unique.length)}/${unique.length}...`;
-  }
-  await pushToCloud();
-  renderSidebar();
-  renderQuickLinks();
-  populateGenres();
-  render();
-}
-
-function openPaste() {
-  document.getElementById("customListName").value = "";
-  document.getElementById("customListText").value = "";
-  document.getElementById("pasteOverlay").style.display = "flex";
-}
-function closePaste() {
-  document.getElementById("pasteOverlay").style.display = "none";
-}
-function submitPastedList() {
-  const name = document.getElementById("customListName").value.trim() || ("Custom List " + (Object.keys(userData.lists).length + 1));
-  const rawText = document.getElementById("customListText").value.trim();
-  if (!rawText) return alert("Please paste or type at least one movie or TV show.");
-  closePaste();
-  buildListFromPlainText(name, rawText);
-}
-
-
-let editingLinkIdx = -1;
-
-function getAutoFavicon(url) {
-  try {
-    const host = new URL(url).hostname;
-    return ["https:/", "google.com", "s2", "favicons?domain=" + encodeURIComponent(host) + "&sz=64"].join("/");
-  } catch {
-    return "";
-  }
-}
-
+function getAutoFavicon(url) { try { return ["https:/", "google.com", "s2", "favicons?domain=" + encodeURIComponent(new URL(url).hostname) + "&sz=64"].join("/"); } catch { return ""; } }
 function openLinkModal(idx = -1) {
   editingLinkIdx = idx;
-  const links = userData.quickLinks || [];
-  const existing = idx >= 0 ? links[idx] : null;
+  const existing = idx >= 0 ? (userData.quickLinks || [])[idx] : null;
   document.getElementById("linkModalTitle").textContent = existing ? "Edit Quick Link" : "Add Quick Link";
   document.getElementById("linkLabelInput").value = existing ? existing.label : "";
   document.getElementById("linkUrlInput").value = existing ? existing.url : "";
   document.getElementById("linkIconInput").value = existing ? (existing.customIcon || "") : "";
   document.getElementById("linkOverlay").style.display = "flex";
 }
-
-function closeLinkModal() {
-  document.getElementById("linkOverlay").style.display = "none";
-  editingLinkIdx = -1;
-}
-
+function closeLinkModal() { document.getElementById("linkOverlay").style.display = "none"; editingLinkIdx = -1; }
 function saveQuickLinkModal() {
-  const label = document.getElementById("linkLabelInput").value.trim();
+  const label = document.getElementById("linkLabelInput").value.trim(), customIcon = document.getElementById("linkIconInput").value.trim();
   let url = document.getElementById("linkUrlInput").value.trim();
-  const customIcon = document.getElementById("linkIconInput").value.trim();
   if (!label) return alert("Please enter a link name.");
   if (!url) return alert("Please enter a URL.");
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-
   if (!userData.quickLinks) userData.quickLinks = [];
   const entry = { label, url, customIcon };
-  if (editingLinkIdx >= 0) userData.quickLinks[editingLinkIdx] = entry;
-  else userData.quickLinks.push(entry);
-
-  closeLinkModal();
-  saveProfile();
-  renderQuickLinks();
+  if (editingLinkIdx >= 0) userData.quickLinks[editingLinkIdx] = entry; else userData.quickLinks.push(entry);
+  closeLinkModal(); saveProfile(); renderQuickLinks();
 }
-
-function addQuickLink() {
-  openLinkModal(-1);
-}
-
 function renderQuickLinks() {
-  const box = document.getElementById("quickLinksList");
-  if (!box) return;
-  box.innerHTML = "";
+  const box = document.getElementById("quickLinksList"); if (!box) return; box.innerHTML = "";
   const links = userData.quickLinks || [];
-  if (!links.length) {
-    box.innerHTML = '<div style="color:#8e8e93;font-size:11px">No saved links yet.</div>';
-    return;
-  }
+  if (!links.length) { box.innerHTML = '<div style="color:#8e8e93;font-size:11px">No saved links yet.</div>'; return; }
   links.forEach((item, idx) => {
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1c1c21;padding:6px 8px;border-radius:6px;font-size:12px";
-
-    const a = document.createElement("a");
-    a.href = item.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.style.cssText = "display:flex;align-items:center;gap:7px;color:#64d2ff;text-decoration:none;overflow:hidden;flex:1;min-width:0";
-
-    const custom = (item.customIcon || "").trim();
-    if (custom && !/^https?:\/\//i.test(custom) && !custom.startsWith("data:")) {
-      const em = document.createElement("span");
-      em.textContent = custom;
-      em.style.cssText = "font-size:15px;line-height:1;flex-shrink:0";
-      a.appendChild(em);
-    } else {
-      const ico = document.createElement("img");
-      ico.src = custom || getAutoFavicon(item.url);
-      ico.style.cssText = "width:16px;height:16px;border-radius:4px;object-fit:contain;flex-shrink:0;background:#2c2c32";
-      ico.onerror = () => {
-        const fb = document.createElement("span");
-        fb.textContent = "🔗";
-        fb.style.cssText = "font-size:13px;flex-shrink:0";
-        ico.replaceWith(fb);
-      };
-      a.appendChild(ico);
-    }
-
-    const span = document.createElement("span");
-    span.textContent = item.label;
-    span.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-    a.appendChild(span);
-
-    const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;align-items:center;flex-shrink:0";
-
-    const edit = document.createElement("button");
-    edit.className = "del-btn";
-    edit.style.cssText = "color:#8e8e93;font-size:12px;padding:2px 5px";
-    edit.title = "Edit link or icon";
-    edit.textContent = "✎";
-    edit.onclick = () => openLinkModal(idx);
-
-    const del = document.createElement("button");
-    del.className = "del-btn";
-    del.style.cssText = "font-size:12px;padding:2px 5px";
-    del.title = "Remove link";
-    del.textContent = "✕";
-    del.onclick = () => {
-      userData.quickLinks.splice(idx, 1);
-      saveProfile();
-      renderQuickLinks();
-    };
-
-    actions.appendChild(edit);
-    actions.appendChild(del);
-    row.appendChild(a);
-    row.appendChild(actions);
-    box.appendChild(row);
+    const row = document.createElement("div"); row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1c1c21;padding:6px 8px;border-radius:6px;font-size:12px";
+    const a = document.createElement("a"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.cssText = "display:flex;align-items:center;gap:7px;color:#64d2ff;text-decoration:none;overflow:hidden;flex:1;min-width:0";
+    const ico = document.createElement("img"); ico.src = (item.customIcon || "").trim() || getAutoFavicon(item.url); ico.style.cssText = "width:16px;height:16px;border-radius:4px;object-fit:contain;flex-shrink:0;background:#2c2c32"; ico.onerror = () => { ico.style.display = "none"; };
+    const span = document.createElement("span"); span.textContent = item.label; span.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    a.appendChild(ico); a.appendChild(span);
+    const actions = document.createElement("div"); actions.style.cssText = "display:flex;align-items:center;flex-shrink:0";
+    const edit = document.createElement("button"); edit.className = "del-btn"; edit.style.cssText = "color:#8e8e93;font-size:12px;padding:2px 5px"; edit.textContent = "✎"; edit.onclick = () => openLinkModal(idx);
+    const del = document.createElement("button"); del.className = "del-btn"; del.style.cssText = "font-size:12px;padding:2px 5px"; del.textContent = "✕"; del.onclick = () => { userData.quickLinks.splice(idx, 1); saveProfile(); renderQuickLinks(); };
+    actions.appendChild(edit); actions.appendChild(del); row.appendChild(a); row.appendChild(actions); box.appendChild(row);
   });
 }
 
-
+function openPaste() { document.getElementById("customListName").value = ""; document.getElementById("customListText").value = ""; document.getElementById("pasteOverlay").style.display = "flex"; }
+function closePaste() { document.getElementById("pasteOverlay").style.display = "none"; }
+function submitPastedList() {
+  const name = document.getElementById("customListName").value.trim() || ("Custom List " + (Object.keys(userData.lists).length + 1));
+  const rawText = document.getElementById("customListText").value.trim();
+  if (!rawText) return alert("Please paste or type at least one movie or TV show.");
+  closePaste(); buildListFromPlainText(name, rawText);
+}
+function renameActiveList() {
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  const next = prompt("Enter new list name:", lst.name);
+  if (next && next.trim()) { lst.name = next.trim(); saveProfile(); renderSidebar(); render(); }
+}
+function openAppend() {
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  document.getElementById("appendModalTitle").textContent = "Add to: " + lst.name;
+  document.getElementById("appendListText").value = "";
+  document.getElementById("appendOverlay").style.display = "flex";
+}
+function closeAppend() { document.getElementById("appendOverlay").style.display = "none"; }
+function submitAppendText() {
+  const raw = document.getElementById("appendListText").value.trim();
+  if (!raw) return alert("Enter at least one movie or TV show, or select a CSV/TXT file.");
+  closeAppend(); appendPlainTextToActive(raw);
+}
+function toggleSelectMode() { selectMode = !selectMode; selectedIds.clear(); updateSelectUI(); render(); }
+function updateSelectUI() {
+  const sBtn = document.getElementById("selectModeBtn"), dBtn = document.getElementById("deleteSelectedBtn");
+  if (!sBtn || !dBtn) return;
+  sBtn.textContent = selectMode ? "Cancel Select" : "☑ Select"; sBtn.style.background = selectMode ? "#3a3a42" : "#26262c";
+  if (selectMode) { dBtn.style.display = "inline-block"; dBtn.textContent = `🗑 Delete Selected (${selectedIds.size})`; } else dBtn.style.display = "none";
+}
+function toggleSelectItem(id) { if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id); updateSelectUI(); render(); }
+function deleteSelectedMovies() {
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  if (!selectedIds.size) return alert("Tap one or more movies or TV shows first to select them.");
+  const count = selectedIds.size;
+  if (!confirm(`Are you sure you want to delete ${count} selected ${count === 1 ? "title" : "titles"} from "${lst.name}"?`)) return;
+  lst.movies = lst.movies.filter(m => !selectedIds.has(m.id));
+  selectedIds.forEach(id => { if (lst.watched) delete lst.watched[id]; if (lst.stars) delete lst.stars[id]; });
+  recomputeSeries(lst.movies); selectMode = false; selectedIds.clear(); updateSelectUI(); saveProfile(); renderSidebar(); populateGenres(); render();
+}
+function removeDuplicatesFromActive() {
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  const seenImdb = new Map(), seenTitleYear = new Map(), uniqueMovies = []; let dupCount = 0;
+  lst.movies.forEach(m => {
+    const imdbKey = (m.id && m.id.startsWith("tt")) ? m.id.toLowerCase() : "", tyKey = (m.title.trim().toLowerCase() + "|" + (m.year || "").trim());
+    const keeper = (imdbKey && seenImdb.get(imdbKey)) || seenTitleYear.get(tyKey);
+    if (keeper) {
+      dupCount++;
+      if (lst.watched && lst.watched[m.id]) { lst.watched[keeper.id] = true; delete lst.watched[m.id]; }
+      if (lst.stars && lst.stars[m.id]) { lst.stars[keeper.id] = Math.max(lst.stars[keeper.id] || 0, lst.stars[m.id]); delete lst.stars[m.id]; }
+      if (!keeper.p && m.p) keeper.p = m.p;
+    } else { uniqueMovies.push(m); if (imdbKey) seenImdb.set(imdbKey, m); seenTitleYear.set(tyKey, m); }
+  });
+  if (!dupCount) return alert(`No duplicate movies or TV shows found in "${lst.name}"!`);
+  if (!confirm(`Found ${dupCount} duplicate ${dupCount === 1 ? "entry" : "entries"} in "${lst.name}". Remove ${dupCount === 1 ? "it" : "them"} now?`)) return;
+  uniqueMovies.forEach((m, idx) => { m.pos = idx + 1; });
+  lst.movies = uniqueMovies; recomputeSeries(lst.movies); saveProfile(); renderSidebar(); populateGenres(); render();
+}
 function renderSidebar() {
-  const container = document.getElementById("listItems");
-  container.innerHTML = "";
+  const container = document.getElementById("listItems"); container.innerHTML = "";
   const ids = Object.keys(userData.lists);
-  if (!ids.length) {
-    container.innerHTML = '<div style="color:#8e8e93;font-size:12px;padding:8px">No lists yet. Select a file or paste a list to create one!</div>';
-    document.getElementById("workspace").style.display = "none";
-    return;
-  }
-  if (!userData.activeListId || !userData.lists[userData.activeListId]) {
-    userData.activeListId = ids[0];
-  }
+  if (!ids.length) { container.innerHTML = '<div style="color:#8e8e93;font-size:12px;padding:8px">No lists yet. Select a file or paste a list to create one!</div>'; document.getElementById("workspace").style.display = "none"; return; }
+  if (!userData.activeListId || !userData.lists[userData.activeListId]) userData.activeListId = ids[0];
   ids.forEach(id => {
-    const lst = userData.lists[id];
-    const btn = document.createElement("div");
+    const lst = userData.lists[id], btn = document.createElement("div");
     btn.className = "list-btn" + (id === userData.activeListId ? " active" : "");
     btn.onclick = () => { selectMode = false; selectedIds.clear(); updateSelectUI(); userData.activeListId = id; saveProfile(); renderSidebar(); populateGenres(); render(); toggleSidebar(false); repairMissingPosters(); };
-
-    const left = document.createElement("div");
-    left.style.overflow = "hidden";
-    left.style.textOverflow = "ellipsis";
-    left.style.whiteSpace = "nowrap";
+    const left = document.createElement("div"); left.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
     const wCount = Object.keys(lst.watched || {}).length;
     left.innerHTML = `<div>${lst.name}</div><div style="font-size:11px;color:#8e8e93">${wCount}/${lst.movies.length} watched</div>`;
-
-    const actions = document.createElement("div");
-    actions.style.display = "flex";
-    actions.style.alignItems = "center";
-    actions.style.flexShrink = "0";
-
-    const ren = document.createElement("button");
-    ren.className = "del-btn";
-    ren.style.color = "#8e8e93";
-    ren.title = "Rename list";
-    ren.textContent = "✎";
-    ren.onclick = e => {
-      e.stopPropagation();
-      const next = prompt("Enter new list name:", lst.name);
-      if (next && next.trim()) {
-        lst.name = next.trim();
-        saveProfile();
-        renderSidebar();
-        render();
-      }
-    };
-
-    const del = document.createElement("button");
-    del.className = "del-btn";
-    del.title = "Delete list";
-    del.textContent = "✕";
-    del.onclick = e => {
-      e.stopPropagation();
-      if (confirm(`Delete "${lst.name}" from all your devices?`)) {
-        delete userData.lists[id];
-        if (userData.activeListId === id) userData.activeListId = null;
-        saveProfile();
-        renderSidebar();
-        populateGenres();
-        render();
-      }
-    };
-
-    btn.appendChild(left);
-    actions.appendChild(ren);
-    actions.appendChild(del);
-    btn.appendChild(actions);
-    container.appendChild(btn);
+    const actions = document.createElement("div"); actions.style.cssText = "display:flex;align-items:center;flex-shrink:0";
+    const ren = document.createElement("button"); ren.className = "del-btn"; ren.style.color = "#8e8e93"; ren.textContent = "✎";
+    ren.onclick = e => { e.stopPropagation(); const next = prompt("Enter new list name:", lst.name); if (next && next.trim()) { lst.name = next.trim(); saveProfile(); renderSidebar(); render(); } };
+    const del = document.createElement("button"); del.className = "del-btn"; del.textContent = "✕";
+    del.onclick = e => { e.stopPropagation(); if (confirm(`Delete "${lst.name}" from all your devices?`)) { delete userData.lists[id]; if (userData.activeListId === id) userData.activeListId = null; saveProfile(); renderSidebar(); populateGenres(); render(); } };
+    actions.appendChild(ren); actions.appendChild(del); btn.appendChild(left); btn.appendChild(actions); container.appendChild(btn);
   });
 }
 
 function getSeriesName(title) {
   let s = title.trim();
   if (s.includes(":")) s = s.split(":")[0].trim();
-  s = s.replace(/\s+(Part\s+)?(\d+|II|III|IV|V|VI|VII|VIII|IX|X|3D|3-D)$/i, "").trim();
-  return s.replace(/^The\s+/i, "").toLowerCase();
+  return s.replace(/\s+(Part\s+)?(\d+|II|III|IV|V|VI|VII|VIII|IX|X|3D|3-D)$/i, "").trim().replace(/^The\s+/i, "").toLowerCase();
 }
-
+function recomputeSeries(movies) { const counts = {}; movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; }); movies.forEach(m => { m.inSeries = counts[m.series] > 1; }); }
 function parseCSV(text) {
   const rows = []; let row = [], cur = "", inQ = false;
   for (let i = 0; i < text.length; i++) {
@@ -894,77 +238,38 @@ function parseCSV(text) {
     if (c === '"' && inQ && n === '"') { cur += '"'; i++; }
     else if (c === '"') inQ = !inQ;
     else if (c === ',' && !inQ) { row.push(cur); cur = ""; }
-    else if ((c === '\n' || c === '\r') && !inQ) {
-      if (cur || row.length) { row.push(cur); rows.push(row); row = []; cur = ""; }
-    } else cur += c;
+    else if ((c === '\n' || c === '\r') && !inQ) { if (cur || row.length) { row.push(cur); rows.push(row); row = []; cur = ""; } }
+    else cur += c;
   }
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows;
 }
-
-function stripRTF(rtf) {
-  return rtf.replace(/\\par[d]?/g, "\n").replace(/\{\*?\\[^{}]+}|[{}]|\\\n?[A-Za-z]+\n?(?:-?\d+)?[ ]?/g, "").trim();
+function parsePlainTextLines(rawText) {
+  const movies = [];
+  rawText.split(/\r?\n/).forEach((line, i) => {
+    let clean = line.replace(/^[\s•\-\*\u2022\u25E6\u25AA\[\]xX✓✔]+/, "").replace(/^\d+[\.\)\-:]\s*/, "").trim();
+    if (!clean || clean.length < 2) return;
+    const m = clean.match(/^(.*?)\s*\((\d{4})\)$/), title = m ? m[1].trim() : clean, year = m ? m[2] : "";
+    movies.push({ id: "m_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1000), pos: movies.length + 1, title, series: getSeriesName(title), isTV: false, year, relDate: year, rating: "", genres: "", director: "", p: "" });
+  });
+  return movies;
 }
-
-async function extractPDFText(arrayBuffer) {
-  if (!window.pdfjsLib) {
-    await new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-      s.onload = resolve;
-      s.onerror = () => reject(new Error("Could not load PDF engine from CDN."));
-      document.head.appendChild(s);
-    });
+function parseCSVMovies(text) {
+  const rows = parseCSV(text), headers = rows[0].map(h => h.trim().toLowerCase());
+  if (!(headers.includes("title") || headers.includes("name") || headers.includes("const"))) return null;
+  const movies = [], idx = name => headers.indexOf(name);
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i], title = ((idx("title") >= 0 ? r[idx("title")] : (idx("name") >= 0 ? r[idx("name")] : r[0])) || "").trim();
+    if (!title) continue;
+    const tType = (idx("title type") >= 0 ? r[idx("title type")] : "").toLowerCase(), year = (idx("year") >= 0 ? r[idx("year")] : "").trim(), relDate = ((idx("release date") >= 0 ? r[idx("release date")] : "") || year).trim();
+    movies.push({ id: ((idx("const") >= 0 ? r[idx("const")] : "") || ("m_" + Date.now() + "_" + i)).trim(), pos: i, title, series: getSeriesName(title), isTV: tType.includes("tv series") || tType.includes("tv mini") || tType.includes("tv episode"), year, relDate, rating: (idx("imdb rating") >= 0 ? r[idx("imdb rating")] : "").trim(), genres: (idx("genres") >= 0 ? r[idx("genres")] : "").trim(), director: (idx("directors") >= 0 ? r[idx("directors")] : "").trim(), p: "" });
   }
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  let fullText = "";
-  for (let p = 1; p <= pdf.numPages; p++) {
-    const page = await pdf.getPage(p);
-    const content = await page.getTextContent();
-    let lastY = null;
-    content.items.forEach(item => {
-      if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) fullText += "
-";
-      else if (fullText && !fullText.endsWith("
-") && !fullText.endsWith(" ")) fullText += " ";
-      fullText += item.str;
-      lastY = item.transform[5];
-    });
-    fullText += "
-";
-  }
-  return fullText;
+  return movies;
 }
-
-}
-}
-async function fetchPoster(m) {
-  try {
-    if (m.id && m.id.startsWith("tt")) {
-      const res = await fetch(`${API_BASE}/find/${m.id}?external_source=imdb_id`, { headers: TMDB_HEADERS });
-      const r = await res.json();
-      for (const k of ["movie_results", "tv_results", "tv_episode_results"]) {
-        const hit = (r[k] || []).find(x => x.poster_path);
-        if (hit) {
-          if (!m.relDate) m.relDate = hit.release_date || hit.first_air_date || m.year;
-          return hit.poster_path;
-        }
-      }
-    }
-    const q = encodeURIComponent(m.title);
-    const y = m.year ? `&year=${m.year}` : "";
-    const endpoint = m.isTV ? "search/tv" : "search/multi";
-    const res = await fetch(`${API_BASE}/${endpoint}?query=${q}${y}`, { headers: TMDB_HEADERS });
-    const r = await res.json();
-    const hit = (r.results || []).find(x => x.poster_path);
-    if (hit) {
-      if (!m.relDate) m.relDate = hit.release_date || hit.first_air_date || m.year;
-      if (hit.media_type === "tv") m.isTV = true;
-      return hit.poster_path;
-    }
-    return "";
-  } catch (e) { return ""; }
+async function readTextFileToMovies(file) {
+  const text = await file.text();
+  if (file.name.toLowerCase().endsWith(".csv")) { const csvMovies = parseCSVMovies(text); if (csvMovies) return csvMovies; }
+  return parsePlainTextLines(text);
 }
 
 const drop = document.getElementById("drop");
@@ -975,400 +280,137 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove("drag"); handleFi
 async function handleFile(file) {
   if (!file) return;
   document.getElementById("err").style.display = "none";
-  const ext = file.name.split(".").pop().toLowerCase();
   const baseName = file.name.replace(/\.[^.]+$/, "");
-
   try {
-    if (ext === "pdf") {
-      document.getElementById("workspace").style.display = "block";
-      document.getElementById("cnt").textContent = "Reading PDF pages...";
-      return buildListFromPlainText(baseName, await extractPDFText(await file.arrayBuffer()));
-    }
-    if (ext === "docx") {
-      const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      return buildListFromPlainText(baseName, res.value);
-    }
-    if (ext === "rtf") {
-      return buildListFromPlainText(baseName, stripRTF(await file.text()));
-    }
-
-    const text = await file.text();
-    const rows = parseCSV(text);
-    const headers = rows[0].map(h => h.trim().toLowerCase());
-    const isCSV = ext === "csv" && (headers.includes("title") || headers.includes("name") || headers.includes("const"));
-
-    if (isCSV) {
-      const movies = [];
-      const idx = name => headers.indexOf(name);
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        const title = ((idx("title") >= 0 ? r[idx("title")] : (idx("name") >= 0 ? r[idx("name")] : r[0])) || "").trim();
-        if (!title) continue;
-        const tType = (idx("title type") >= 0 ? r[idx("title type")] : "").toLowerCase();
-        const year = (idx("year") >= 0 ? r[idx("year")] : "").trim();
-        const relDate = ((idx("release date") >= 0 ? r[idx("release date")] : "") || year).trim();
-        movies.push({
-          id: ((idx("const") >= 0 ? r[idx("const")] : "") || ("m_" + i)).trim(),
-          pos: i, title, series: getSeriesName(title),
-          isTV: tType.includes("tv series") || tType.includes("tv mini") || tType.includes("tv episode"),
-          year, relDate,
-          rating: (idx("imdb rating") >= 0 ? r[idx("imdb rating")] : "").trim(),
-          genres: (idx("genres") >= 0 ? r[idx("genres")] : "").trim(),
-          director: (idx("directors") >= 0 ? r[idx("directors")] : "").trim(),
-          p: ""
-        });
-      }
-      await finalizeNewList(baseName, movies);
-    } else {
-      await buildListFromPlainText(baseName, text);
-    }
+    const movies = await readTextFileToMovies(file);
+    if (!movies.length) return showError("No movie or TV titles found in that file.");
+    await finalizeNewList(baseName, movies);
   } catch (err) { showError("Could not read file: " + err.message); }
 }
-
 async function buildListFromPlainText(baseName, rawText) {
-  const movies = [];
-  rawText.split(/\r?\n/).forEach((line, i) => {
-    let clean = line.replace(/^[\s•\-\*\u2022\u25E6\u25AA\[\]xX✓✔]+/, "").replace(/^\d+[\.\)\-:]\s*/, "").trim();
-    if (!clean || clean.length < 2) return;
-    const m = clean.match(/^(.*?)\s*\((\d{4})\)$/);
-    const title = m ? m[1].trim() : clean;
-    const year = m ? m[2] : "";
-    movies.push({
-      id: "m_" + Date.now() + "_" + i, pos: movies.length + 1, title,
-      series: getSeriesName(title), isTV: false, year, relDate: year,
-      rating: "", genres: "", director: "", p: ""
-    });
-  });
-  if (!movies.length) { showError("No movie or TV titles found."); return; }
+  const movies = parsePlainTextLines(rawText);
+  if (!movies.length) return showError("No movie or TV titles found.");
   await finalizeNewList(baseName, movies);
 }
-
+async function handleAppendFile(file) {
+  if (!file) return; closeAppend();
+  try { const movies = await readTextFileToMovies(file); if (!movies.length) return showError("No titles found."); await mergeMoviesIntoActive(movies); }
+  catch (err) { showError("Could not read file: " + err.message); }
+}
+async function appendPlainTextToActive(rawText) {
+  const movies = parsePlainTextLines(rawText);
+  if (!movies.length) return showError("No titles found.");
+  await mergeMoviesIntoActive(movies);
+}
+async function mergeMoviesIntoActive(newMovies) {
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  const existingIds = new Set(lst.movies.map(m => m.id)), existingKeys = new Set(lst.movies.map(m => (m.title + "_" + m.year).toLowerCase()));
+  const unique = newMovies.filter(m => !existingIds.has(m.id) && !existingKeys.has((m.title + "_" + m.year).toLowerCase()));
+  if (!unique.length) return alert("All of those titles are already in this list!");
+  unique.forEach((m, idx) => { m.pos = lst.movies.length + idx + 1; });
+  lst.movies.push(...unique); recomputeSeries(lst.movies); renderSidebar(); populateGenres(); render();
+  for (let i = 0; i < unique.length; i += 10) {
+    const batch = unique.slice(i, i + 10);
+    await Promise.all(batch.map(async m => { m.p = await fetchPoster(m); }));
+    document.getElementById("cnt").textContent = `Fetching posters: ${Math.min(i + 10, unique.length)}/${unique.length}...`;
+  }
+  await pushToCloud(); renderSidebar(); populateGenres(); render();
+}
 async function finalizeNewList(baseName, movies) {
-  const listId = "list_" + Date.now();
-  const counts = {};
-  movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
-  movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
-
+  const listId = "list_" + Date.now(); recomputeSeries(movies);
   userData.lists[listId] = { name: baseName, movies, watched: {}, stars: {} };
-  userData.activeListId = listId;
-  renderSidebar();
-  renderQuickLinks();
-  populateGenres();
-  render();
-
+  userData.activeListId = listId; renderSidebar(); populateGenres(); render();
   for (let i = 0; i < movies.length; i += 10) {
     const batch = movies.slice(i, i + 10);
     await Promise.all(batch.map(async m => { m.p = await fetchPoster(m); }));
     document.getElementById("cnt").textContent = `Fetching posters: ${Math.min(i + 10, movies.length)}/${movies.length}...`;
-    if (userData.activeListId === listId) render();
   }
-  await pushToCloud();
-  renderSidebar();
-  if (userData.activeListId === listId) render();
+  await pushToCloud(); renderSidebar(); if (userData.activeListId === listId) render();
 }
+async function fetchPoster(m) {
+  try {
+    if (m.id && m.id.startsWith("tt")) {
+      const res = await fetch(`${API_BASE}/find/${m.id}?external_source=imdb_id`, { headers: TMDB_HEADERS }), r = await res.json();
+      for (const k of ["movie_results", "tv_results", "tv_episode_results"]) { const hit = (r[k] || []).find(x => x.poster_path); if (hit) { if (!m.relDate) m.relDate = hit.release_date || hit.first_air_date || m.year; return hit.poster_path; } }
+    }
+    const res = await fetch(`${API_BASE}/${m.isTV ? "search/tv" : "search/multi"}?query=${encodeURIComponent(m.title)}${m.year ? "&year=" + m.year : ""}`, { headers: TMDB_HEADERS }), r = await res.json();
+    const hit = (r.results || []).find(x => x.poster_path);
+    if (hit) { if (!m.relDate) m.relDate = hit.release_date || hit.first_air_date || m.year; if (hit.media_type === "tv") m.isTV = true; return hit.poster_path; }
+    return "";
+  } catch (e) { return ""; }
+}
+async function repairMissingPosters() {
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  const missing = lst.movies.filter(m => !m.p); if (!missing.length) return;
+  for (let i = 0; i < missing.length; i += 10) {
+    const batch = missing.slice(i, i + 10);
+    await Promise.all(batch.map(async m => { m.p = await fetchPoster(m); }));
+    document.getElementById("cnt").textContent = `Fetching posters: ${Math.min(i + 10, missing.length)}/${missing.length}...`;
+  }
+  await pushToCloud(); render();
+}
+async function forceReloadPosters() { const lst = userData.lists[userData.activeListId]; if (!lst) return; toggleSidebar(false); lst.movies.forEach(m => { m.p = ""; }); await repairMissingPosters(); }
 
 function populateGenres() {
-  const sel = document.getElementById("genreFilter");
-  sel.innerHTML = '<option value="all">All Genres</option>';
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  const gSet = new Set();
-  lst.movies.forEach(m => (m.genres || "").split(",").forEach(g => { if (g.trim()) gSet.add(g.trim()); }));
-  [...gSet].sort().forEach(g => {
-    const opt = document.createElement("option");
-    opt.value = g.toLowerCase();
-    opt.textContent = g;
-    sel.appendChild(opt);
-  });
+  const sel = document.getElementById("genreFilter"); sel.innerHTML = '<option value="all">All Genres</option>';
+  const lst = userData.lists[userData.activeListId]; if (!lst) return;
+  const gSet = new Set(); lst.movies.forEach(m => (m.genres || "").split(",").forEach(g => { if (g.trim()) gSet.add(g.trim()); }));
+  [...gSet].sort().forEach(g => { const opt = document.createElement("option"); opt.value = g.toLowerCase(); opt.textContent = g; sel.appendChild(opt); });
 }
-
-
-let selectMode = false;
-let selectedIds = new Set();
-
-function toggleSelectMode() {
-  selectMode = !selectMode;
-  selectedIds.clear();
-  updateSelectUI();
-  render();
-}
-
-function updateSelectUI() {
-  const sBtn = document.getElementById("selectModeBtn");
-  const dBtn = document.getElementById("deleteSelectedBtn");
-  if (!sBtn || !dBtn) return;
-  sBtn.textContent = selectMode ? "Cancel Select" : "☑ Select";
-  sBtn.style.background = selectMode ? "#3a3a42" : "#26262c";
-  if (selectMode) {
-    dBtn.style.display = "inline-block";
-    dBtn.textContent = `🗑 Delete Selected (${selectedIds.size})`;
-  } else {
-    dBtn.style.display = "none";
-  }
-}
-
-function toggleSelectItem(id) {
-  if (selectedIds.has(id)) selectedIds.delete(id);
-  else selectedIds.add(id);
-  updateSelectUI();
-  render();
-}
-
-
-function removeDuplicatesFromActive() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-
-  const seenImdb = new Map();
-  const seenTitleYear = new Map();
-  const uniqueMovies = [];
-  let dupCount = 0;
-
-  lst.movies.forEach(m => {
-    const imdbKey = (m.id && m.id.startsWith("tt")) ? m.id.toLowerCase() : "";
-    const tyKey = (m.title.trim().toLowerCase() + "|" + (m.year || "").trim());
-
-    const keeper = (imdbKey && seenImdb.get(imdbKey)) || seenTitleYear.get(tyKey);
-    if (keeper) {
-      dupCount++;
-      // Transfer watched status or higher star rating to the kept entry so progress is never lost
-      if (lst.watched && lst.watched[m.id]) {
-        lst.watched[keeper.id] = true;
-        delete lst.watched[m.id];
-      }
-      if (lst.stars && lst.stars[m.id]) {
-        lst.stars[keeper.id] = Math.max(lst.stars[keeper.id] || 0, lst.stars[m.id]);
-        delete lst.stars[m.id];
-      }
-      if (!keeper.p && m.p) keeper.p = m.p;
-    } else {
-      uniqueMovies.push(m);
-      if (imdbKey) seenImdb.set(imdbKey, m);
-      seenTitleYear.set(tyKey, m);
-    }
-  });
-
-  if (!dupCount) {
-    alert(`No duplicate movies or TV shows found in "${lst.name}"!`);
-    return;
-  }
-
-  if (!confirm(`Found ${dupCount} duplicate ${dupCount === 1 ? "entry" : "entries"} in "${lst.name}". Remove ${dupCount === 1 ? "it" : "them"} now?`)) {
-    return;
-  }
-
-  uniqueMovies.forEach((m, idx) => { m.pos = idx + 1; });
-  lst.movies = uniqueMovies;
-
-  const counts = {};
-  lst.movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
-  lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
-
-  saveProfile();
-  renderSidebar();
-  renderQuickLinks();
-  populateGenres();
-  render();
-}
-
-function deleteSelectedMovies() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  if (!selectedIds.size) return alert("Tap one or more movies or TV shows first to select them.");
-  const count = selectedIds.size;
-  if (!confirm(`Are you sure you want to delete ${count} selected ${count === 1 ? "title" : "titles"} from "${lst.name}"?`)) return;
-
-  lst.movies = lst.movies.filter(m => !selectedIds.has(m.id));
-  selectedIds.forEach(id => {
-    if (lst.watched) delete lst.watched[id];
-    if (lst.stars) delete lst.stars[id];
-  });
-
-  const counts = {};
-  lst.movies.forEach(m => { counts[m.series] = (counts[m.series] || 0) + 1; });
-  lst.movies.forEach(m => { m.inSeries = counts[m.series] > 1; });
-
-  selectMode = false;
-  selectedIds.clear();
-  updateSelectUI();
-  saveProfile();
-  renderSidebar();
-  renderQuickLinks();
-  populateGenres();
-  render();
-}
-
-function toggleWatched(id) {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  if (lst.watched[id]) delete lst.watched[id];
-  else lst.watched[id] = true;
-  saveProfile();
-  renderSidebar();
-  render();
-}
-
-function setStars(id, count, e) {
-  e.stopPropagation();
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  if (!lst.stars) lst.stars = {};
-  lst.stars[id] = lst.stars[id] === count ? 0 : count;
-  saveProfile();
-  render();
-}
-
-function pickRandom() {
-  const lst = userData.lists[userData.activeListId];
-  if (!lst) return;
-  const pool = lst.movies.filter(m => !lst.watched[m.id]);
-  if (!pool.length) return alert("You've watched every title on this list!");
-  document.getElementById("q").value = pool[Math.floor(Math.random() * pool.length)].title;
-  render();
-}
-
-function exportBackup() {
-  const blob = new Blob([JSON.stringify({ data: userData })], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "watchlist_cloud_backup.json";
-  a.click();
-}
-
+function toggleWatched(id) { const lst = userData.lists[userData.activeListId]; if (!lst) return; if (lst.watched[id]) delete lst.watched[id]; else lst.watched[id] = true; saveProfile(); renderSidebar(); render(); }
+function setStars(id, count, e) { e.stopPropagation(); const lst = userData.lists[userData.activeListId]; if (!lst) return; if (!lst.stars) lst.stars = {}; lst.stars[id] = lst.stars[id] === count ? 0 : count; saveProfile(); render(); }
+function pickRandom() { const lst = userData.lists[userData.activeListId]; if (!lst) return; const pool = lst.movies.filter(m => !lst.watched[m.id]); if (!pool.length) return alert("You've watched every title on this list!"); document.getElementById("q").value = pool[Math.floor(Math.random() * pool.length)].title; render(); }
+function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ data: userData })], { type: "application/json" })); a.download = "watchlist_cloud_backup.json"; a.click(); }
 async function importBackup(file) {
   if (!file) return;
-  try {
-    const parsed = JSON.parse(await file.text());
-    if (parsed.data && parsed.data.lists) {
-      userData = parsed.data;
-      await pushToCloud();
-      renderSidebar();
-      populateGenres();
-      render();
-      alert("Backup uploaded and synced to your cloud account!");
-    }
-  } catch { alert("Invalid backup file."); }
+  try { const parsed = JSON.parse(await file.text()); if (parsed.data && parsed.data.lists) { userData = parsed.data; await pushToCloud(); renderSidebar(); renderQuickLinks(); populateGenres(); render(); alert("Backup synced!"); } }
+  catch { alert("Invalid backup file."); }
 }
-
 function render() {
-  const lst = userData.lists[userData.activeListId];
-  const ws = document.getElementById("workspace");
+  const lst = userData.lists[userData.activeListId], ws = document.getElementById("workspace");
   if (!lst) { ws.style.display = "none"; return; }
-  ws.style.display = "block";
-  document.getElementById("activeListTitle").textContent = lst.name;
-
-  const total = lst.movies.length;
-  const wTotal = Object.keys(lst.watched || {}).length;
-  const pct = total ? Math.round((wTotal / total) * 100) : 0;
+  ws.style.display = "block"; document.getElementById("activeListTitle").textContent = lst.name;
+  const total = lst.movies.length, wTotal = Object.keys(lst.watched || {}).length, pct = total ? Math.round((wTotal / total) * 100) : 0;
   document.getElementById("progFill").style.width = pct + "%";
-
-  const q = document.getElementById("q").value.toLowerCase();
-  const gf = document.getElementById("genreFilter").value;
-  const tf = document.getElementById("tFilter").value;
-  const f = document.getElementById("f").value;
-  const s = document.getElementById("s").value;
-
+  const q = document.getElementById("q").value.toLowerCase(), gf = document.getElementById("genreFilter").value, tf = document.getElementById("tFilter").value, f = document.getElementById("f").value, s = document.getElementById("s").value;
   let list = lst.movies.filter(m => {
     const isW = !!lst.watched[m.id];
-    if (f === "watched" && !isW) return false;
-    if (f === "unwatched" && isW) return false;
-    if (tf === "movie" && m.isTV) return false;
-    if (tf === "tv" && !m.isTV) return false;
-    if (tf === "series" && !m.inSeries) return false;
+    if (f === "watched" && !isW) return false; if (f === "unwatched" && isW) return false;
+    if (tf === "movie" && m.isTV) return false; if (tf === "tv" && !m.isTV) return false; if (tf === "series" && !m.inSeries) return false;
     if (gf !== "all" && !(m.genres || "").toLowerCase().includes(gf)) return false;
     return !q || (m.title + " " + m.series + " " + m.relDate + " " + m.genres + " " + m.director).toLowerCase().includes(q);
   });
+  if (s === "series") list.sort((a, b) => a.series.localeCompare(b.series) || (a.relDate || "9999").localeCompare(b.relDate || "9999"));
+  else if (s === "date_asc") list.sort((a, b) => (a.relDate || "9999").localeCompare(b.relDate || "9999"));
+  else if (s === "date_desc") list.sort((a, b) => (b.relDate || "0000").localeCompare(a.relDate || "0000"));
+  else if (s === "rating") list.sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0));
+  else if (s === "my_rating") list.sort((a, b) => ((lst.stars || {})[b.id] || 0) - ((lst.stars || {})[a.id] || 0));
+  else if (s === "title") list.sort((a, b) => a.title.localeCompare(b.title));
 
-  if (s === "series") {
-    list.sort((a, b) => a.series.localeCompare(b.series) || (a.relDate || "9999").localeCompare(b.relDate || "9999"));
-  } else if (s === "date_asc") {
-    list.sort((a, b) => (a.relDate || "9999").localeCompare(b.relDate || "9999"));
-  } else if (s === "date_desc") {
-    list.sort((a, b) => (b.relDate || "0000").localeCompare(a.relDate || "0000"));
-  } else if (s === "rating") {
-    list.sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0));
-  } else if (s === "my_rating") {
-    list.sort((a, b) => ((lst.stars || {})[b.id] || 0) - ((lst.stars || {})[a.id] || 0));
-  } else if (s === "title") {
-    list.sort((a, b) => a.title.localeCompare(b.title));
-  }
-
-  const g = document.getElementById("g");
-  g.innerHTML = "";
+  const g = document.getElementById("g"); g.innerHTML = "";
   list.forEach(m => {
-    const isW = !!lst.watched[m.id];
-    const myStars = (lst.stars || {})[m.id] || 0;
-    const isSel = selectMode && selectedIds.has(m.id);
-    const card = document.createElement("div");
-    card.className = "card" + (isW ? " watched" : "") + (isSel ? " selected" : "");
+    const isW = !!lst.watched[m.id], isSel = selectMode && selectedIds.has(m.id), myStars = (lst.stars || {})[m.id] || 0;
+    const card = document.createElement("div"); card.className = "card" + (isW ? " watched" : "") + (isSel ? " selected" : "");
     card.onclick = () => selectMode ? toggleSelectItem(m.id) : toggleWatched(m.id);
-
-    if (selectMode) {
-      const chk = document.createElement("div");
-      chk.className = "select-check";
-      chk.textContent = isSel ? "✓" : "";
-      card.appendChild(chk);
-    }
-
-    if (isW) {
-      const pill = document.createElement("div");
-      pill.className = "watched-pill";
-      pill.textContent = "✓ WATCHED";
-      card.appendChild(pill);
-    }
-
-    if (m.p) {
-      const img = document.createElement("img");
-      img.loading = "lazy"; img.src = IMG_BASE + m.p;
-      card.appendChild(img);
-    } else {
-      const ph = document.createElement("div");
-      ph.className = "ph"; ph.textContent = m.title;
-      card.appendChild(ph);
-    }
-
-    const info = document.createElement("div"); info.className = "info";
-    const top = document.createElement("div");
-    const b = document.createElement("b"); b.textContent = m.title;
-    const meta = document.createElement("div"); meta.className = "meta";
-    if (m.isTV) {
-      const tv = document.createElement("span"); tv.className = "tv-tag"; tv.textContent = "TV";
-      meta.appendChild(tv);
-    }
-    if (m.rating) {
-      const sp = document.createElement("span"); sp.className = "badge"; sp.textContent = "★ " + m.rating;
-      meta.appendChild(sp);
-    }
-    meta.append(m.relDate || m.year);
-    top.appendChild(b); top.appendChild(meta);
-    if (m.inSeries) {
-      const st = document.createElement("div"); st.className = "series-tag";
-      st.textContent = "Series: " + m.series.replace(/\b\w/g, c => c.toUpperCase());
-      top.appendChild(st);
-    }
+    if (selectMode) { const chk = document.createElement("div"); chk.className = "select-check"; chk.textContent = isSel ? "✓" : ""; card.appendChild(chk); }
+    if (isW) { const pill = document.createElement("div"); pill.className = "watched-pill"; pill.textContent = "✓ WATCHED"; card.appendChild(pill); }
+    if (m.p) { const img = document.createElement("img"); img.loading = "lazy"; img.src = IMG_BASE + m.p; card.appendChild(img); }
+    else { const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = m.title; card.appendChild(ph); }
+    const info = document.createElement("div"); info.className = "info"; const top = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = m.title; const meta = document.createElement("div"); meta.className = "meta";
+    if (m.isTV) { const tv = document.createElement("span"); tv.className = "tv-tag"; tv.textContent = "TV"; meta.appendChild(tv); }
+    if (m.rating) { const sp = document.createElement("span"); sp.className = "badge"; sp.textContent = "★ " + m.rating; meta.appendChild(sp); }
+    meta.append(m.relDate || m.year); top.appendChild(b); top.appendChild(meta);
+    if (m.inSeries) { const st = document.createElement("div"); st.className = "series-tag"; st.textContent = "Series: " + m.series.replace(/\b\w/g, c => c.toUpperCase()); top.appendChild(st); }
     info.appendChild(top);
-
-    const starBar = document.createElement("div");
-    starBar.className = "stars";
-    for (let st = 1; st <= 5; st++) {
-      const sEl = document.createElement("span");
-      sEl.textContent = "★";
-      if (st <= myStars) sEl.className = "on";
-      sEl.onclick = e => setStars(m.id, st, e);
-      starBar.appendChild(sEl);
-    }
-    info.appendChild(starBar);
-
-    card.appendChild(info); g.appendChild(card);
+    const starBar = document.createElement("div"); starBar.className = "stars";
+    for (let st = 1; st <= 5; st++) { const sEl = document.createElement("span"); sEl.textContent = "★"; if (st <= myStars) sEl.className = "on"; sEl.onclick = e => setStars(m.id, st, e); starBar.appendChild(sEl); }
+    info.appendChild(starBar); card.appendChild(info); g.appendChild(card);
   });
-
   document.getElementById("cnt").textContent = `Showing ${list.length} • ${wTotal}/${total} watched (${pct}%)`;
 }
 
-if (sb) {
-  sb.auth.getSession().then(({ data: { session } }) => {
-    if (session && session.user) onUserLoggedIn(session.user);
-  });
-}</script>
-</body>
-</html>
+applyAppIcon(null);
+ensureSupabase().then(client => { if (client) client.auth.getSession().then(({ data: { session } }) => { if (session && session.user) onUserLoggedIn(session.user); }); });
+
+</script></body></html>
