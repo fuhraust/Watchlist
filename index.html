@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#0b0b0e">
 <title>Movie & TV Watchlist Hub</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cloudflare.com"></script>
-<script src="https://cloudflare.com"></script>
+<script src="https://cdnjs.cloudflare.com"></script>
+<script src="https://cdnjs.cloudflare.com"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0b0b0e; color: #f5f5f7; margin: 0; display: flex; min-height: 100vh; padding-top: env(safe-area-inset-top); }
@@ -20,7 +20,7 @@
   .modal-box p { color: #98989d; font-size: 14px; margin: 0 0 16px; }
   .modal-box input, .modal-box textarea { width: 100%; margin-bottom: 12px; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #323238; background: #1c1c21; color: #fff; font-family: inherit; }
   .modal-box textarea { height: 180px; resize: vertical; }
-  .auth-msg { font-size: 13px; margin-bottom: 12px; color: #ff453a; min-height: 18px; }
+  .auth-msg { font-size: 13px; margin-bottom: 12px; color: #ff453a; min-height: 18px; word-break: break-word; }
   .mobile-header { display: none; position: sticky; top: 0; background: #131316; border-bottom: 1px solid #26262a; padding: 12px 16px; z-index: 90; align-items: center; justify-content: space-between; }
   .menu-btn { background: #1c1c21; border: 1px solid #323238; color: #fff; font-size: 18px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
   .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 140; }
@@ -186,10 +186,10 @@
 </div>
 
 <script>
-const SB_URL = "https://fthulyranpvpbilhkpbr.supabase.co";
-const SB_KEY = "sb_publishable_nHw6DVKzfSppskc1UcVxsQ_5kGtILZ4";
+const SB_URL = "https://fthulyrpnpvpbilhkpbr.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0aHVseXJwbnB2cGJpbGhrcGJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODUxMDIsImV4cCI6MjExMzU2MTEwMn0.pJkZ7gd4coU4HUE36lU2z_gBgD82lF5mbDZ-uDI703o";
 const API_KEY = "1565c1c0e1a7e32968b91bc8b4e81976";
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 
 const API_BASE = ["https:/", "api.themoviedb.org", "3"].join("/");
 const IMG_BASE = ["https:/", "image.tmdb.org", "t", "p", "w500"].join("/");
@@ -216,9 +216,13 @@ function setSyncText(txt, color = "#30d158") {
 }
 
 async function handleAuth(mode) {
+  const msg = document.getElementById("authMsg");
+  if (!sb) {
+    msg.textContent = "Cloud library failed to load. Check internet connection and reload.";
+    return;
+  }
   const email = document.getElementById("emailInput").value.trim();
   const password = document.getElementById("passInput").value;
-  const msg = document.getElementById("authMsg");
   msg.style.color = "#ff453a";
   if (!email || password.length < 6) {
     msg.textContent = "Enter a valid email and a password of at least 6 characters.";
@@ -227,18 +231,25 @@ async function handleAuth(mode) {
   msg.style.color = "#98989d";
   msg.textContent = mode === "signup" ? "Creating account..." : "Signing in...";
 
-  const { data, error } = mode === "signup"
-    ? await sb.auth.signUp({ email, password })
-    : await sb.auth.signInWithPassword({ email, password });
+  try {
+    const { data, error } = mode === "signup"
+      ? await sb.auth.signUp({ email, password })
+      : await sb.auth.signInWithPassword({ email, password });
 
-  if (error) {
+    if (error) {
+      msg.style.color = "#ff453a";
+      msg.textContent = error.message;
+      return;
+    }
+    if (data && data.user) {
+      msg.textContent = "";
+      await onUserLoggedIn(data.user);
+    } else {
+      msg.textContent = "Check your email to confirm your account, or turn off Confirm Email in Supabase.";
+    }
+  } catch (e) {
     msg.style.color = "#ff453a";
-    msg.textContent = error.message;
-    return;
-  }
-  if (data.user) {
-    msg.textContent = "";
-    await onUserLoggedIn(data.user);
+    msg.textContent = "Network error: " + e.message;
   }
 }
 
@@ -299,7 +310,7 @@ async function pushToCloud() {
 }
 
 async function signOut() {
-  await sb.auth.signOut();
+  if (sb) await sb.auth.signOut();
   currentUser = null;
   userData = { lists: {}, activeListId: null };
   toggleSidebar(false);
@@ -397,7 +408,7 @@ function stripRTF(rtf) {
 
 async function extractPDFText(arrayBuffer) {
   if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cloudflare.com".replace("pdf.min.js", "pdf.worker.min.js");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com".replace("pdf.min.js", "pdf.worker.min.js");
   }
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = "";
@@ -717,9 +728,11 @@ function render() {
   document.getElementById("cnt").textContent = `Showing ${list.length} • ${wTotal}/${total} watched (${pct}%)`;
 }
 
-sb.auth.getSession().then(({ data: { session } }) => {
-  if (session && session.user) onUserLoggedIn(session.user);
-});
+if (sb) {
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (session && session.user) onUserLoggedIn(session.user);
+  });
+}
 </script>
 </body>
 </html>
