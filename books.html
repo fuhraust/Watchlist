@@ -479,29 +479,80 @@ function reorderBookByDrop(fromId, toId) {
   render();
 }
 
+let dragShelfIdx = null;
+
+function moveShelfOrder(idx, dir, e) {
+  if (e) e.stopPropagation();
+  ensureShelves();
+  const target = idx + dir;
+  if (idx < 0 || target < 0 || target >= userData.shelves.length) return;
+  const tmp = userData.shelves[idx];
+  userData.shelves[idx] = userData.shelves[target];
+  userData.shelves[target] = tmp;
+  saveProfile();
+  renderShelves();
+  render();
+}
+
+function dropShelfOrder(fromIdx, toIdx) {
+  if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+  const [moved] = userData.shelves.splice(fromIdx, 1);
+  userData.shelves.splice(toIdx, 0, moved);
+  saveProfile();
+  renderShelves();
+  render();
+}
+
 function renderShelves() {
   ensureShelves();
   const box = document.getElementById("shelfListBox");
   if (!box) return;
   box.innerHTML = "";
 
-  userData.shelves.forEach(sh => {
+  userData.shelves.forEach((sh, idx) => {
     const count = userData.books.filter(b => userData.bookShelf[b.id] === sh).length;
     const row = document.createElement("div");
     row.className = "shelf-item" + (activeShelf === sh ? " active" : "");
+    row.draggable = true;
+    row.ondragstart = () => { dragShelfIdx = idx; row.style.opacity = "0.5"; };
+    row.ondragend = () => { dragShelfIdx = null; row.style.opacity = "1"; };
+    row.ondragover = e => { e.preventDefault(); row.style.borderColor = "#ff9f0a"; };
+    row.ondragleave = () => { row.style.borderColor = activeShelf === sh ? "#ff9f0a" : "transparent"; };
+    row.ondrop = e => { e.preventDefault(); dropShelfOrder(dragShelfIdx, idx); };
     row.onclick = () => { activeShelf = sh; renderShelves(); render(); toggleSidebar(false); };
 
     const lbl = document.createElement("span");
-    lbl.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1";
+    lbl.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0";
     lbl.textContent = `📍 ${sh} (${count})`;
 
+    const ctrls = document.createElement("div");
+    ctrls.style.cssText = "display:flex;align-items:center;gap:2px;flex-shrink:0";
+
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "del-btn";
+    up.style.cssText = "color:#aeaeb2;font-size:11px;padding:3px 5px";
+    up.textContent = "▲";
+    up.disabled = idx === 0;
+    up.onclick = e => moveShelfOrder(idx, -1, e);
+
+    const dn = document.createElement("button");
+    dn.type = "button"; dn.className = "del-btn";
+    dn.style.cssText = "color:#aeaeb2;font-size:11px;padding:3px 5px";
+    dn.textContent = "▼";
+    dn.disabled = idx === userData.shelves.length - 1;
+    dn.onclick = e => moveShelfOrder(idx, 1, e);
+
     const del = document.createElement("button");
-    del.className = "del-btn";
+    del.type = "button"; del.className = "del-btn";
+    del.style.cssText = "font-size:13px;padding:3px 5px";
     del.textContent = "✕";
     del.onclick = e => deleteBedroomShelf(sh, e);
 
+    ctrls.appendChild(up);
+    ctrls.appendChild(dn);
+    ctrls.appendChild(del);
     row.appendChild(lbl);
-    row.appendChild(del);
+    row.appendChild(ctrls);
     box.appendChild(row);
   });
 }
