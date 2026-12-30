@@ -3,7 +3,7 @@
 <div class="overlay" id="loginOverlay"><div class="modal-box" style="text-align:center"><h1>Book Library Sync</h1><p>Sign in with your account to sync the books you own and have read across all devices.</p><input type="email" id="emailInput" placeholder="Email address..."><input type="password" id="passInput" placeholder="Password (min 6 characters)..." onkeydown="if(event.key==='Enter') handleAuth('login')"><label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#aeaeb2;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="rememberMeChk" checked style="width:16px;height:16px;margin:0;flex:none;accent-color:#ff9f0a"> Keep me signed in on this device</label><div class="auth-msg" id="authMsg"></div><div style="display:flex;gap:10px"><button type="button" style="flex:1;padding:12px" onclick="handleAuth('login')">Sign In</button><button type="button" class="sec" style="flex:1;padding:12px" onclick="handleAuth('signup')">Create Account</button></div></div></div>
 <div class="overlay" id="pasteOverlay" style="display:none" onclick="if(event.target===this) closePaste()"><div class="modal-box"><h2>Paste Multiple Books</h2><p>Enter one book per line (or series ranges like "Hunger Games 1-5").</p><textarea id="customListText" placeholder="Hunger Games 1-5&#10;Project Hail Mary&#10;Dune by Frank Herbert"></textarea><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closePaste()">Cancel</button><button type="button" style="flex:1" onclick="submitPastedBooks()">+ Add All Books</button></div></div></div>
 <div class="overlay" id="linkOverlay" style="display:none" onclick="if(event.target===this) closeLinkModal()"><div class="modal-box"><h2 id="linkModalTitle">Add Quick Link</h2><p>Automatically fetches the site's icon, or enter a custom image URL.</p><input id="linkLabelInput" placeholder="Name..."><input id="linkUrlInput" placeholder="URL (e.g., https://example.com)..."><input id="linkIconInput" placeholder="Custom Icon URL (optional)"><div style="display:flex;gap:10px"><button type="button" class="sec" style="flex:1" onclick="closeLinkModal()">Cancel</button><button type="button" style="flex:1" onclick="saveQuickLinkModal()">Save Link</button></div></div></div>
-<div class="overlay" id="coverOverlay" style="display:none" onclick="if(event.target===this) closeCoverModal()"><div class="modal-box" style="max-width:480px;max-height:85vh;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 id="coverModalTitle" style="margin:0;font-size:18px">Choose Book Cover</h2><button type="button" class="sec" style="padding:5px 10px" onclick="closeCoverModal()">✕</button></div><p style="margin-bottom:10px">Tap any edition cover below, or paste a custom image URL.</p><div id="coverGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto;max-height:300px;margin-bottom:12px"></div><div style="display:flex;gap:8px"><input id="customCoverUrlInput" placeholder="Or paste custom cover image URL..." style="margin:0"><button type="button" style="white-space:nowrap" onclick="saveCustomCoverUrl()">Use URL</button></div></div></div>
+<div class="overlay" id="coverOverlay" style="display:none" onclick="if(event.target===this) closeCoverModal()"><div class="modal-box" style="max-width:480px;max-height:85vh;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 id="coverModalTitle" style="margin:0;font-size:18px">Search & Choose Cover</h2><button type="button" class="sec" style="padding:5px 10px" onclick="closeCoverModal()">✕</button></div><div style="display:flex;gap:8px;margin-bottom:10px"><input id="coverSearchInput" placeholder="Search book title or author..." style="margin:0" onkeydown="if(event.key==='Enter') searchCoversInModal()"><button type="button" style="white-space:nowrap" onclick="searchCoversInModal()">Search</button></div><div id="coverGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto;max-height:300px;margin-bottom:12px"></div><div style="display:flex;gap:8px;margin-bottom:10px"><input id="customCoverUrlInput" placeholder="Or paste custom cover image URL..." style="margin:0"><button type="button" style="white-space:nowrap" onclick="saveCustomCoverUrl()">Use URL</button></div><button type="button" class="sec" style="width:100%" onclick="document.getElementById('uploadCoverFile').click()">📁 Upload Image from Mac / iPhone</button><input type="file" id="uploadCoverFile" accept="image/*" style="display:none" onchange="handleCoverFileUpload(this.files[0])"></div></div>
 
 <div class="overlay" id="scanOverlay" style="display:none" onclick="if(event.target===this) closeScanner()"><div class="modal-box" style="text-align:center"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0;font-size:18px">Scan Book Barcode (ISBN)</h2><button type="button" class="sec" style="padding:5px 10px" onclick="closeScanner()">✕</button></div><p id="scanStatusText">Point your camera at the ISBN barcode on the back of the book.</p><div style="position:relative;border-radius:12px;overflow:hidden;background:#000;margin-bottom:12px"><video id="scanVideo" playsinline autoplay muted style="width:100%;max-height:260px;object-fit:cover;display:block"></video><div style="position:absolute;inset:25% 12%;border:2px solid #ff9f0a;border-radius:8px;pointer-events:none"></div></div><div style="display:flex;gap:8px;margin-bottom:10px"><input id="manualIsbnInput" placeholder="Or type ISBN (e.g., 9780545010221)..." style="margin:0" onkeydown="if(event.key==='Enter') lookupIsbnManual()"><button type="button" onclick="lookupIsbnManual()">Lookup</button></div><button type="button" class="sec" style="width:100%" onclick="document.getElementById('barcodePhotoInput').click()">📸 Or Take Photo of Barcode</button><input type="file" id="barcodePhotoInput" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodeFromImage(this.files[0])"></div></div>
 
@@ -1103,5 +1103,105 @@ render = function() {
   renderShelves();
   document.getElementById("cnt").textContent = `Showing ${list.length} • ${oTotal} owned • ${rTotal}/${total} read (${pct}%)`;
 };
+
+
+openCoverModal = function(bookId, e) {
+  if (e) e.stopPropagation();
+  const b = userData.books.find(x => x.id === bookId);
+  if (!b) return;
+  activeCoverBookId = bookId;
+  document.getElementById("coverModalTitle").textContent = "Cover: " + b.title;
+  document.getElementById("coverSearchInput").value = [b.title, b.author].filter(Boolean).join(" ");
+  document.getElementById("customCoverUrlInput").value = (b.coverId && b.coverId.startsWith("http")) ? b.coverId : "";
+  document.getElementById("coverOverlay").style.display = "flex";
+  searchCoversInModal();
+};
+
+async function searchCoversInModal() {
+  if (!activeCoverBookId) return;
+  const b = userData.books.find(x => x.id === activeCoverBookId);
+  if (!b) return;
+  const q = document.getElementById("coverSearchInput").value.trim();
+  const grid = document.getElementById("coverGrid");
+  if (!q) return;
+  grid.innerHTML = "<div style='grid-column:1/-1;color:#8e8e93;text-align:center;padding:18px'>Searching book covers...</div>";
+
+  try {
+    const data = await (await fetch(`${OL_SEARCH}?q=${encodeURIComponent(q)}&limit=15`)).json();
+    const hits = [];
+    const seen = new Set();
+    (data.docs || []).forEach(d => {
+      if (d.cover_i && !seen.has(String(d.cover_i))) {
+        seen.add(String(d.cover_i));
+        hits.push({ cid: String(d.cover_i), title: d.title || "", yr: d.first_publish_year || "" });
+      }
+    });
+    grid.innerHTML = "";
+    if (!hits.length) {
+      grid.innerHTML = "<div style='grid-column:1/-1;color:#8e8e93;text-align:center;padding:14px'>No covers found—try a shorter title or paste an image URL below.</div>";
+      return;
+    }
+    hits.slice(0, 12).forEach(item => {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "cursor:pointer;text-align:center";
+      const img = document.createElement("img");
+      img.src = OL_COVER + item.cid + "-M.jpg";
+      img.style.cssText = `width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;border:2px solid ${item.cid === String(b.coverId) ? "#ff9f0a" : "transparent"}`;
+      const cap = document.createElement("div");
+      cap.style.cssText = "font-size:10px;color:#98989d;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      cap.textContent = item.title + (item.yr ? ` (${item.yr})` : "");
+      wrap.onclick = () => {
+        b.coverId = item.cid;
+        saveProfile();
+        closeCoverModal();
+        render();
+      };
+      wrap.appendChild(img);
+      wrap.appendChild(cap);
+      grid.appendChild(wrap);
+    });
+  } catch (err) {
+    grid.innerHTML = "<div style='grid-column:1/-1;color:#ff453a;text-align:center'>Could not search covers.</div>";
+  }
+}
+
+
+function compressImageFileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 320, maxH = 480;
+        let w = img.width, h = img.height;
+        const scale = Math.min(maxW / w, maxH / h, 1);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleCoverFileUpload(file) {
+  if (!file || !activeCoverBookId) return;
+  const b = userData.books.find(x => x.id === activeCoverBookId);
+  if (!b) return;
+  try {
+    b.coverId = await compressImageFileToDataUrl(file);
+    saveProfile();
+    closeCoverModal();
+    render();
+  } catch (e) {
+    alert(e.message);
+  }
+}
 
 </script></body></html>
