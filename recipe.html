@@ -1,0 +1,349 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Osta Recipe"><title>Osta Recipe Extractor</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0b0b0e;color:#f5f5f7;margin:0;padding:20px 18px 48px;padding-top:calc(20px + env(safe-area-inset-top))}.wrap{max-width:780px;margin:0 auto}.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.logo{width:34px;height:34px;border-radius:10px;background:#ff9f0a;color:#000;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:18px}h1{margin:0;font-size:24px}.sub{color:#98989d;font-size:14px;margin:0 0 18px}.input-card{background:#16161a;border:1px solid #2c2c32;border-radius:16px;padding:16px;margin-bottom:20px}.url-row{display:flex;gap:8px}input,textarea{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #323238;background:#1c1c21;color:#fff;font-size:15px;font-family:inherit}textarea{margin-top:10px;height:96px;resize:vertical;font-size:14px}button{padding:12px 18px;border-radius:10px;border:1px solid #ff9f0a;background:#ff9f0a;color:#000;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}button.sec{background:#26262c;border-color:#3a3a42;color:#fff;font-weight:600}button.pdf{background:#30d158;border-color:#30d158;color:#000}.status{text-align:center;color:#98989d;font-size:14px;padding:18px}.recipe-card{background:#16161a;border:1px solid #2c2c32;border-radius:18px;overflow:hidden;display:none}.hero{display:flex;gap:16px;padding:18px;border-bottom:1px solid #26262a;align-items:center}.hero img{width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#222228;flex-shrink:0}.r-title{font-size:20px;font-weight:800;margin:0 0 6px}.r-meta{color:#98989d;font-size:13px}.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 18px;background:#131316;border-bottom:1px solid #26262a}.scale-grp{display:flex;gap:6px;align-items:center}.scale-btn{padding:6px 12px;font-size:12px;border-radius:8px;background:#222228;border:1px solid #3a3a42;color:#e5e5ea}.scale-btn.active{background:#ff9f0a;border-color:#ff9f0a;color:#000}.cols{display:grid;grid-template-columns:1fr 1.35fr;gap:20px;padding:18px}.sec-h{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#ff9f0a;font-weight:800;margin:0 0 12px}.ing-item{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;background:#1c1c21;border-radius:8px;margin-bottom:7px;font-size:14px;cursor:pointer}.ing-item.done{opacity:0.45;text-decoration:line-through}.chk{width:18px;height:18px;border-radius:5px;border:2px solid #636366;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#000}.ing-item.done .chk{background:#30d158;border-color:#30d158}.step-item{display:flex;gap:12px;margin-bottom:14px;font-size:14px;line-height:1.55;color:#e5e5ea}.step-num{width:26px;height:26px;border-radius:99px;background:#26262c;color:#ff9f0a;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}@media(max-width:720px){.url-row{flex-direction:column}.url-row button{width:100%;min-height:46px}.hero{flex-direction:column;align-items:flex-start}.hero img{width:100%}.cols{grid-template-columns:1fr}.toolbar button.pdf{width:100%}}</style></head><body><div class="wrap">
+  <div class="brand"><div class="logo">O</div><h1>Osta Recipe Extractor</h1></div>
+  <p class="sub">Paste any cooking YouTube video link to extract clean ingredients, step-by-step instructions, and a downloadable PDF.</p>
+
+  <div class="input-card">
+    <div class="url-row">
+      <input id="ytUrl" placeholder="Paste YouTube cooking link (e.g., https://youtube.com...)..." onkeydown="if(event.key==='Enter') extractRecipe()">
+      <button type="button" onclick="extractRecipe()">Extract Recipe</button>
+    </div>
+    <textarea id="rawFallback" placeholder="Optional: If the creator put the recipe in the video description or transcript, paste it here for instant parsing..."></textarea>
+  </div>
+
+  <div id="status" class="status" style="display:none"></div>
+
+  <div class="recipe-card" id="recipeCard">
+    <div class="hero">
+      <img id="rThumb" style="display:none">
+      <div>
+        <h2 class="r-title" id="rTitle"></h2>
+        <div class="r-meta" id="rMeta"></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="scale-grp">
+        <span style="font-size:12px;color:#8e8e93;margin-right:4px">Servings:</span>
+        <button type="button" class="scale-btn active" id="sc1" onclick="setScale(1)">1x</button>
+        <button type="button" class="scale-btn" id="sc2" onclick="setScale(2)">2x</button>
+        <button type="button" class="scale-btn" id="sc3" onclick="setScale(3)">3x</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="sec" onclick="editRecipeText()">✎ Edit Recipe</button>
+        <button type="button" class="pdf" id="pdfBtn" onclick="downloadRecipePdf()">⬇ Download PDF</button>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        <h3 class="sec-h">Ingredients</h3>
+        <div id="ingList"></div>
+      </div>
+      <div>
+        <h3 class="sec-h">Directions</h3>
+        <div id="stepList"></div>
+      </div>
+    </div>
+  </div>
+</div><script>const JSPDF_URL = "https://" + "cdnjs." + "cloudflare.com" + "/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+let currentRecipe = null;
+let scale = 1;
+let checkedIngs = new Set();
+
+function parseYouTubeId(url) {
+  const m = url.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : "";
+}
+
+async function fetchVideoMetadata(videoId, fullUrl) {
+  let title = "YouTube Recipe";
+  let author = "";
+  let description = "";
+  const thumb = videoId ? `https://ytimg.com{videoId}/hqdefault.jpg` : "";
+
+  try {
+    const oembedUrl = "https://" + "youtube.com" + encodeURIComponent(fullUrl || `https://youtube.com{videoId}`) + "&format=json";
+    const r = await fetch(oembedUrl);
+    if (r.ok) {
+      const d = await r.json();
+      if (d.title) title = d.title;
+      if (d.author_name) author = d.author_name;
+    }
+  } catch (e) {}
+
+  if (videoId) {
+    try {
+      const proxy = "https://" + "api.allorigins.win/get?url=" + encodeURIComponent(`https://youtube.com{videoId}`);
+      const r = await fetch(proxy);
+      if (r.ok) {
+        const wrapper = await r.json();
+        const pageHtml = wrapper.contents || "";
+        const descMatch = pageHtml.match(/"shortDescription":"((?:\\.|[^"\\])*)"/);
+        if (descMatch) {
+          description = JSON.parse(`"${descMatch[1]}"`);
+        }
+      }
+    } catch (e) {}
+  }
+
+  return { title, author, thumb, description };
+}
+
+function parseRecipeFromText(rawText, fallbackTitle) {
+  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const ingredients = [];
+  const steps = [];
+  let mode = "auto";
+
+  const unitRegex = /^([\d¼½¾⅓⅔⅛\.\/\-\s]+)?(cup|cups|tbsp|tablespoon|tablespoons|tsp|teaspoon|teaspoons|oz|ounce|ounces|lb|lbs|pound|pounds|g|gram|grams|kg|ml|l|liter|pinch|clove|cloves|can|cans|slice|slices|piece|pieces|egg|eggs|stick|sticks)\b/i;
+
+  lines.forEach(line => {
+    const lower = line.toLowerCase();
+    if (/^(ingredients|what you need|for the )/i.test(lower) && line.length < 40) { mode = "ing"; return; }
+    if (/^(instructions|directions|method|steps|how to make|preparation)/i.test(lower) && line.length < 40) { mode = "step"; return; }
+    if (/^(http|#|subscribe|follow|instagram|tiktok|facebook|music|gear|camera|timestamps|\d+:\d+)/i.test(lower)) return;
+
+    const clean = line.replace(/^[•\-\*\u2022✓✔]+\s*/, "").trim();
+    if (!clean || clean.length < 3) return;
+
+    if (mode === "ing") {
+      ingredients.push(clean);
+    } else if (mode === "step") {
+      steps.push(clean.replace(/^\d+[\.\)\-:]\s*/, ""));
+    } else {
+      if (unitRegex.test(clean) || (/^[\d¼½¾⅓⅔]/.test(clean) && clean.length < 75 && !/^\d+[\.\)]\s+[A-Z]/.test(clean))) {
+        ingredients.push(clean);
+      } else if (/^\d+[\.\)\-:]\s*/.test(clean) || clean.length > 55) {
+        steps.push(clean.replace(/^\d+[\.\)\-:]\s*/, ""));
+      }
+    }
+  });
+
+  if (!ingredients.length) {
+    ingredients.push(
+      "Main ingredients from video (click '✎ Edit Recipe' or paste the video description above to auto-fill exact amounts)"
+    );
+  }
+  if (!steps.length) {
+    steps.push(
+      `Watch "${fallbackTitle}" and paste the video description or transcript into the box above to auto-generate numbered steps.`
+    );
+  }
+
+  return { ingredients, steps };
+}
+
+async function extractRecipe() {
+  const url = document.getElementById("ytUrl").value.trim();
+  const pasted = document.getElementById("rawFallback").value.trim();
+  if (!url && !pasted) return alert("Paste a YouTube cooking video URL or recipe text first.");
+
+  const status = document.getElementById("status");
+  const card = document.getElementById("recipeCard");
+  card.style.display = "none";
+  status.style.display = "block";
+  status.textContent = "Extracting recipe from YouTube video...";
+
+  const videoId = parseYouTubeId(url);
+  const meta = url ? await fetchVideoMetadata(videoId, url) : { title: "Custom Recipe", author: "", thumb: "", description: "" };
+  const sourceText = pasted || meta.description || "";
+  const parsed = parseRecipeFromText(sourceText, meta.title);
+
+  currentRecipe = {
+    title: meta.title,
+    author: meta.author,
+    url: url || "",
+    thumb: meta.thumb,
+    ingredients: parsed.ingredients,
+    steps: parsed.steps
+  };
+  scale = 1;
+  checkedIngs.clear();
+  updateScaleButtons();
+  status.style.display = "none";
+  card.style.display = "block";
+  renderRecipe();
+}
+
+function scaleIngredientLine(line, factor) {
+  if (factor === 1) return line;
+  return line.replace(/^(\d+(?:\.\d+)?|\d+\/\d+)/, match => {
+    let val = 0;
+    if (match.includes("/")) {
+      const [a, b] = match.split("/").map(Number);
+      val = b ? a / b : 0;
+    } else {
+      val = parseFloat(match);
+    }
+    if (!val) return match;
+    const scaled = Math.round(val * factor * 100) / 100;
+    return String(scaled);
+  });
+}
+
+function setScale(s) {
+  scale = s;
+  updateScaleButtons();
+  renderRecipe();
+}
+
+function updateScaleButtons() {
+  [1, 2, 3].forEach(n => {
+    document.getElementById("sc" + n).className = "scale-btn" + (scale === n ? " active" : "");
+  });
+}
+
+function renderRecipe() {
+  if (!currentRecipe) return;
+  document.getElementById("rTitle").textContent = currentRecipe.title;
+  document.getElementById("rMeta").textContent = [
+    currentRecipe.author ? `By ${currentRecipe.author}` : "",
+    `${currentRecipe.ingredients.length} ingredients`,
+    `${currentRecipe.steps.length} steps`
+  ].filter(Boolean).join(" • ");
+
+  const img = document.getElementById("rThumb");
+  if (currentRecipe.thumb) {
+    img.src = currentRecipe.thumb;
+    img.style.display = "block";
+  } else {
+    img.style.display = "none";
+  }
+
+  const ingBox = document.getElementById("ingList");
+  ingBox.innerHTML = "";
+  currentRecipe.ingredients.forEach((rawIng, idx) => {
+    const done = checkedIngs.has(idx);
+    const row = document.createElement("div");
+    row.className = "ing-item" + (done ? " done" : "");
+    row.onclick = () => {
+      if (checkedIngs.has(idx)) checkedIngs.delete(idx);
+      else checkedIngs.add(idx);
+      renderRecipe();
+    };
+    const chk = document.createElement("div");
+    chk.className = "chk";
+    chk.textContent = done ? "✓" : "";
+    const txt = document.createElement("div");
+    txt.textContent = scaleIngredientLine(rawIng, scale);
+    row.appendChild(chk);
+    row.appendChild(txt);
+    ingBox.appendChild(row);
+  });
+
+  const stepBox = document.getElementById("stepList");
+  stepBox.innerHTML = "";
+  currentRecipe.steps.forEach((st, idx) => {
+    const row = document.createElement("div");
+    row.className = "step-item";
+    const num = document.createElement("div");
+    num.className = "step-num";
+    num.textContent = String(idx + 1);
+    const txt = document.createElement("div");
+    txt.textContent = st;
+    row.appendChild(num);
+    row.appendChild(txt);
+    stepBox.appendChild(row);
+  });
+}
+
+function editRecipeText() {
+  if (!currentRecipe) return;
+  const newTitle = prompt("Recipe Title:", currentRecipe.title);
+  if (newTitle && newTitle.trim()) currentRecipe.title = newTitle.trim();
+  const ingEdit = prompt("Edit Ingredients (separate with | ):", currentRecipe.ingredients.join(" | "));
+  if (ingEdit !== null && ingEdit.trim()) {
+    currentRecipe.ingredients = ingEdit.split("|").map(x => x.trim()).filter(Boolean);
+  }
+  const stepEdit = prompt("Edit Steps (separate with | ):", currentRecipe.steps.join(" | "));
+  if (stepEdit !== null && stepEdit.trim()) {
+    currentRecipe.steps = stepEdit.split("|").map(x => x.trim()).filter(Boolean);
+  }
+  renderRecipe();
+}
+
+async function downloadRecipePdf() {
+  if (!currentRecipe) return;
+  const btn = document.getElementById("pdfBtn");
+  btn.textContent = "Generating PDF...";
+  btn.disabled = true;
+
+  try {
+    if (!window.jspdf) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = JSPDF_URL;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("Could not load PDF generator."));
+        document.head.appendChild(s);
+      });
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "letter" });
+    const margin = 48;
+    const maxW = 516;
+    let y = 56;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    const titleLines = doc.splitTextToSize(currentRecipe.title, maxW);
+    doc.text(titleLines, margin, y);
+    y += titleLines.length * 24 + 4;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(110, 110, 115);
+    const subLine = [
+      currentRecipe.author ? `Channel: ${currentRecipe.author}` : "",
+      `Batch Scale: ${scale}x`,
+      currentRecipe.url || ""
+    ].filter(Boolean).join("  |  ");
+    const subLines = doc.splitTextToSize(subLine, maxW);
+    doc.text(subLines, margin, y);
+    y += subLines.length * 14 + 14;
+
+    doc.setDrawColor(210, 210, 215);
+    doc.line(margin, y, margin + maxW, y);
+    y += 22;
+
+    doc.setTextColor(20, 20, 20);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text("INGREDIENTS", margin, y);
+    y += 18;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    currentRecipe.ingredients.forEach(rawIng => {
+      const line = "•  " + scaleIngredientLine(rawIng, scale);
+      const wrapped = doc.splitTextToSize(line, maxW);
+      if (y + wrapped.length * 15 > 740) { doc.addPage(); y = 56; }
+      doc.text(wrapped, margin, y);
+      y += wrapped.length * 15 + 4;
+    });
+
+    y += 14;
+    if (y > 700) { doc.addPage(); y = 56; }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text("DIRECTIONS", margin, y);
+    y += 18;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    currentRecipe.steps.forEach((step, idx) => {
+      const line = `${idx + 1}.  ${step}`;
+      const wrapped = doc.splitTextToSize(line, maxW);
+      if (y + wrapped.length * 16 > 740) { doc.addPage(); y = 56; }
+      doc.text(wrapped, margin, y);
+      y += wrapped.length * 16 + 8;
+    });
+
+    const safeFile = currentRecipe.title.replace(/[^a-z0-9_\-]+/gi, "_").slice(0, 40) || "recipe";
+    doc.save(`${safeFile}.pdf`);
+  } catch (e) {
+    alert("PDF error: " + e.message);
+  } finally {
+    btn.textContent = "⬇ Download PDF";
+    btn.disabled = false;
+  }
+}</script></body></html>
